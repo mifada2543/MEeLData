@@ -6,12 +6,12 @@
 
     /*
      * Daftar dashboard hanya menampilkan cuplikan (5 item). `$total` adalah
-     * jumlah SEBENARNYA, sedangkan `$tasks->count()` dibatasi 5. Lencana
+     * jumlah SEBENARNYA, sedangkan `$metasks->count()` dibatasi 5. Lencana
      * memakai `$total`, dan tautan "Lihat semua" hanya muncul kalau memang
      * ada yang belum ditampilkan - tanpa itu user tidak pernah tahu task
      * terlambatnya masih ada di halaman daftar.
      */
-    $shown = $tasks->count();
+    $shown = $metasks->count();
     $total = $total ?? $shown;
     $hasMore = $total > $shown;
 @endphp
@@ -43,22 +43,22 @@
         @endif
     </header>
 
-    @if ($tasks->isEmpty())
+    @if ($metasks->isEmpty())
         <div class="flex flex-1 flex-col items-center justify-center px-4 py-10 text-center">
             <x-icon :name="$icon" class="size-5 text-ink-faint/60" />
             <p class="mt-2 text-[13px] text-ink-muted">{{ $emptyMessage }}</p>
         </div>
     @else
         <ul class="flex-1 divide-y divide-line">
-            @foreach ($tasks as $task)
+            @foreach ($metasks as $task)
                 <li class="px-4 py-3 transition-colors hover:bg-surface-hover/60">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-[13px] font-medium text-ink">{{ $task->task }}</p>
 
                             <p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-ink-muted">
-                                @if ($isAdmin && $task->trainee)
-                                    <span class="font-medium text-ink-soft">{{ $task->trainee->name }}</span>
+                                @if ($isAdmin && $task->metask)
+                                    <span class="font-medium text-ink-soft">{{ $task->metask->name }}</span>
                                     <span class="text-ink-faint" aria-hidden="true">&middot;</span>
                                 @endif
                                 <span class="tabular-nums">

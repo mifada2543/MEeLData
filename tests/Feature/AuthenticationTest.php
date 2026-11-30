@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Satu gateway login untuk admin maupun trainee (tabel `users` + kolom `role`).
+ * Satu gateway login untuk admin maupun metask (tabel `users` + kolom `role`).
  */
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_trainee_can_register(): void
+    public function test_metask_can_register(): void
     {
         $response = $this->post('/register', [
             'name' => 'Andi Pratama',
@@ -28,7 +28,7 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'andi@example.com']);
     }
 
-    public function test_registration_always_creates_trainee_account(): void
+    public function test_registration_always_creates_metask_account(): void
     {
         $this->post('/register', [
             'name' => 'Fake Admin',
@@ -39,7 +39,7 @@ class AuthenticationTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'fake-admin@example.com',
-            'role' => User::ROLE_TRAINEE,
+            'role' => User::ROLE_METASK,
         ]);
     }
 
@@ -56,7 +56,7 @@ class AuthenticationTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'sneaky@example.com',
-            'role' => User::ROLE_TRAINEE,
+            'role' => User::ROLE_METASK,
         ]);
     }
 
@@ -89,7 +89,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest('web');
     }
 
-    public function test_trainee_can_login(): void
+    public function test_metask_can_login(): void
     {
         $user = User::factory()->create([
             'email' => 'andi@example.com',
@@ -138,7 +138,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($admin, 'web');
     }
 
-    public function test_trainee_login_redirects_to_trainee_dashboard(): void
+    public function test_metask_login_redirects_to_metask_dashboard(): void
     {
         User::factory()->create([
             'email' => 'andi@example.com',
@@ -151,9 +151,9 @@ class AuthenticationTest extends TestCase
         ])->assertRedirect(route('dashboard'));
     }
 
-    public function test_trainee_can_logout(): void
+    public function test_metask_can_logout(): void
     {
-        $this->authAsTrainee();
+        $this->authAsMeTask();
 
         $response = $this->post('/logout');
 
@@ -176,9 +176,9 @@ class AuthenticationTest extends TestCase
         $this->get('/')->assertRedirect(route('login'));
     }
 
-    public function test_root_redirects_trainee_to_dashboard(): void
+    public function test_root_redirects_metask_to_dashboard(): void
     {
-        $this->authAsTrainee();
+        $this->authAsMeTask();
 
         $this->get('/')->assertRedirect(route('dashboard'));
     }
@@ -192,7 +192,7 @@ class AuthenticationTest extends TestCase
 
     public function test_authenticated_user_cannot_revisit_login_or_register(): void
     {
-        $this->authAsTrainee();
+        $this->authAsMeTask();
 
         $this->get('/login')->assertRedirect(route('dashboard'));
         $this->get('/register')->assertRedirect(route('dashboard'));
@@ -200,7 +200,7 @@ class AuthenticationTest extends TestCase
 
     public function test_there_is_no_separate_admin_login_route(): void
     {
-        // Admin login sekarang memakai halaman yang sama dengan trainee.
+        // Admin login sekarang memakai halaman yang sama dengan metask.
         $this->get('/admin/login')->assertNotFound();
     }
 }

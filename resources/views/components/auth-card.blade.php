@@ -6,8 +6,8 @@
     Kedua mode memakai shell yang sama, tapi sengaja dibuat BERBEDA agar
     mudah dikenali:
 
-        Sign in          -> eyebrow "Akses Trainee & Admin", tombol netral
-        Create account   -> eyebrow "Untuk Trainee", tombol beraksen warna
+        Masuk            -> eyebrow "Akses MeTask & Admin", tombol netral
+        Buat akun        -> eyebrow "Untuk MeTask", tombol beraksen warna
 
     Field form tetap memakai id berawalan mode agar tidak bentrok dan
     asosiasi <label for> tetap benar.
@@ -17,11 +17,11 @@
     $uid = $mode;
 
     $eyebrowIcon = $isRegister ? 'user' : 'shield';
-    $eyebrowText = $isRegister ? 'Untuk trainee' : 'Akses trainee & admin';
+    $eyebrowText = $isRegister ? 'Untuk MeTask' : 'Akses MeTask & Admin';
 
     $title = $isRegister ? 'Buat akun Anda' : 'Selamat datang kembali';
     $subtitle = $isRegister
-        ? 'Daftar sebagai trainee untuk mulai menerima tugas.'
+        ? 'Daftar sebagai MeTask untuk mulai menerima tugas.'
         : 'Masuk untuk melanjutkan ke tugas Anda.';
 
     $submitLabel = $isRegister ? 'Buat akun saya' : 'Masuk';
@@ -74,6 +74,21 @@
                     class="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:bg-surface-hover focus-visible:border-accent"
                 >
                 <x-field-error name="email" />
+            </div>
+
+            <div>
+                <label for="register_department" class="block text-[13px] font-medium text-ink-soft">Departemen</label>
+                <input
+                    id="register_department"
+                    name="department"
+                    type="text"
+                    value="{{ old('department') }}"
+                    autocomplete="organization"
+                    placeholder="IT"
+                    class="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:bg-surface-hover focus-visible:border-accent"
+                >
+                <p class="mt-1 text-[11px] text-ink-faint">Opsional</p>
+                <x-field-error name="department" />
             </div>
 
             <div>

@@ -1,7 +1,7 @@
 @props([
     'title',
     'message' => null,
-    'confirmLabel' => 'Confirm',
+    'confirmLabel' => 'Lanjutkan',
     'busyLabel' => null,
     'tone' => 'primary',
     'open' => 'confirmOpen',

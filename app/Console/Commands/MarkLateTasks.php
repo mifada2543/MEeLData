@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Console\Command;
 
 /**
@@ -35,12 +35,12 @@ class MarkLateTasks extends Command
 
     public function handle(): int
     {
-        $marked = TraineeTask::query()
+        $marked = MeTask::query()
             ->overdueProgress()
             ->update(['status' => TaskStatus::Late->value]);
 
         // Deadline masih di masa depan: premis "terlambat" sudah gugur.
-        $restored = TraineeTask::query()
+        $restored = MeTask::query()
             ->lateWithFutureDeadline()
             ->update(['status' => TaskStatus::Progress->value]);
 

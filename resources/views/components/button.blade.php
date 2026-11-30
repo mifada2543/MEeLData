@@ -16,7 +16,7 @@
 
     $variants = [
         'primary' => 'bg-accent text-white hover:bg-accent-hover',
-        // Aksen sekunder, khusus halaman auth (card Create account).
+        // Aksen sekunder, khusus halaman auth (card Buat akun).
         'alt' => 'bg-accent-alt text-white hover:bg-accent-alt-hover',
         'secondary' => 'border border-line-strong bg-surface text-ink hover:bg-surface-hover',
         'ghost' => 'text-ink-soft hover:bg-surface-hover hover:text-ink',

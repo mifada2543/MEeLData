@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * `restoreWithDates()` di model yang menerapkan perubahan status
  * `late` -> `progress` setelah tanggal diganti.
  */
-class RestoreTaskRequest extends FormRequest
+class RestoreMeTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {

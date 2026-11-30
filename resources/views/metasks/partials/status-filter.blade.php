@@ -40,9 +40,14 @@
     @foreach ($filters as $filter)
         @php
             $isActive = $status === $filter['value'];
-            $url = $filter['value'] === null
-                ? route($prefix.'tasks.index')
-                : route($prefix.'tasks.index', ['status' => $filter['value']]);
+            $query = $filter['value'] === null ? [] : ['status' => $filter['value']];
+            // Departemen aktif ikut dipertahankan supaya ganti status tidak
+            // mengulang filter departemen yang sedang dipakai admin.
+            $activeDepartment = $department ?? null;
+            if ($activeDepartment !== null && $activeDepartment !== '') {
+                $query['department'] = $activeDepartment;
+            }
+            $url = route($prefix.'metasks.index', $query);
         @endphp
         <a
             href="{{ $url }}"

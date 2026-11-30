@@ -131,14 +131,14 @@ return [
             'after_or_equal' => 'Tanggal deadline harus sama dengan atau setelah tanggal mulai.',
         ],
         'status' => [
-            'in' => 'Status harus salah satu dari: :values. Status "Late" diatur otomatis oleh sistem.',
+            'in' => 'Status harus salah satu dari: :values. Status "Terlambat" diatur otomatis oleh sistem.',
         ],
-        'trainee_id' => [
-            'exists' => 'Trainee yang dipilih tidak ditemukan.',
+        'metask_id' => [
+            'exists' => 'MeTask yang dipilih tidak ditemukan.',
         ],
         'ids' => [
-            'required' => 'Pilih minimal satu task untuk dihapus.',
-            'min' => 'Pilih minimal satu task untuk dihapus.',
+            'required' => 'Pilih minimal satu tugas untuk dihapus.',
+            'min' => 'Pilih minimal satu tugas untuk dihapus.',
         ],
         'file' => [
             'required' => 'Silakan pilih file Excel yang akan diimpor.',
@@ -164,8 +164,8 @@ return [
         'start_date' => 'tanggal mulai',
         'deadline' => 'tanggal deadline',
         'status' => 'status',
-        'trainee_id' => 'trainee',
-        'ids' => 'task',
+        'metask_id' => 'MeTask',
+        'ids' => 'tugas',
         'file' => 'berkas',
         'remember' => 'ingat saya',
         'role' => 'peran',

@@ -3,7 +3,7 @@
     //
     // Checkbox pada tabel berada di luar form, tetapi tetap terkirim karena
     // memakai atribut form="bulk-delete-form" (HTML5). `selected` dan `busy`
-    // berada di scope Alpine halaman (tasks/index); `bulkDeleteOpen`
+    // berada di scope Alpine halaman (metasks/index); `bulkDeleteOpen`
     // dideklarasikan di sini agar tidak bentrok antar-instance.
 @endphp
 
@@ -36,7 +36,7 @@
             <form
                 id="bulk-delete-form"
                 method="POST"
-                action="{{ route('admin.tasks.bulk-delete') }}"
+                action="{{ route('admin.metasks.bulk-delete') }}"
                 @submit="busy = true"
             >
                 @csrf

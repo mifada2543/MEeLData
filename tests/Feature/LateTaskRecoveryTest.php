@@ -107,12 +107,12 @@ class LateTaskRecoveryTest extends TestCase
             'deadline' => now()->subDay(),
         ]);
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', ['task' => $task->id]), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', ['task' => $task->id]), [
             'task' => $task->task,
             'desc' => $task->desc,
             'start_date' => $task->start_date->format('Y-m-d H:i:s'),
             'deadline' => now()->addDays(2)->format('Y-m-d H:i:s'),
-        ])->assertRedirect(route('admin.tasks.index'));
+        ])->assertRedirect(route('admin.metasks.index'));
 
         $fresh = $task->fresh();
 
@@ -123,18 +123,18 @@ class LateTaskRecoveryTest extends TestCase
     public function test_admin_edit_late_task_cannot_tamper_with_locked_fields(): void
     {
         // Lapisan pengaman: field terkunci dipangkas di
-        // `UpdateTaskRequest::taskAttributes()`, bukan hanya di HTML. Request
+        // `UpdateMeTaskRequest::taskAttributes()`, bukan hanya di HTML. Request
         // dibuat-buat di sini harus tetap ditolak.
         $task = $this->task([
             'status' => TaskStatus::Late->value,
-            'trainee_id' => $this->trainee()->id,
+            'metask_id' => $this->metask()->id,
             'task' => 'Nama asli',
             'desc' => 'Deskripsi asli',
             'start_date' => now()->subDays(3),
             'deadline' => now()->subDay(),
         ]);
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', ['task' => $task->id]), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', ['task' => $task->id]), [
             'task' => 'NAMA DIGANTI',
             'desc' => 'DESKRIPSI DIGANTI',
             'start_date' => now()->addDay()->format('Y-m-d H:i:s'),
@@ -162,7 +162,7 @@ class LateTaskRecoveryTest extends TestCase
             'deadline' => $deadline,
         ]);
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', ['task' => $task->id]), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', ['task' => $task->id]), [
             'task' => $task->task,
             'start_date' => $task->start_date->format('Y-m-d H:i:s'),
             'deadline' => $deadline->format('Y-m-d H:i:s'),
@@ -179,7 +179,7 @@ class LateTaskRecoveryTest extends TestCase
             'deadline' => now()->subDay(),
         ]);
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', ['task' => $task->id]), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', ['task' => $task->id]), [
             'task' => $task->task,
             'start_date' => $task->start_date->format('Y-m-d H:i:s'),
             'deadline' => now()->subHours(5)->format('Y-m-d H:i:s'),
@@ -196,12 +196,12 @@ class LateTaskRecoveryTest extends TestCase
             'deadline' => now()->subDay(),
         ]);
 
-        $response = $this->authAsAdmin()->get(route('admin.tasks.edit', ['task' => $task->id]));
+        $response = $this->authAsAdmin()->get(route('admin.metasks.edit', ['task' => $task->id]));
         $response->assertOk();
 
         $html = $response->getContent();
 
-        // Nama, deskripsi, tanggal mulai, dan trainee terkunci; deadline tetap
+        // Nama, deskripsi, tanggal mulai, dan metask terkunci; deadline tetap
         // bisa diisi (satu-satunya jalan keluar dari "Terlambat").
         $this->assertMatchesRegularExpression(
             '/<input[^>]*id="task"[^>]*disabled|<input[^>]*disabled[^>]*id="task"/',
@@ -220,9 +220,9 @@ class LateTaskRecoveryTest extends TestCase
         $this->assertStringContainsString('Geser ke masa depan', (string) $html);
     }
 
-    // ------------------------------------------------- kunci edit untuk trainee
+    // ------------------------------------------------- kunci edit untuk metask
 
-    public static function lockedForTraineeProvider(): array
+    public static function lockedForMeTaskProvider(): array
     {
         return [
             'terlambat' => [TaskStatus::Late, -1],
@@ -231,37 +231,37 @@ class LateTaskRecoveryTest extends TestCase
         ];
     }
 
-    #[DataProvider('lockedForTraineeProvider')]
-    public function test_trainee_cannot_open_edit_form_for_locked_task(TaskStatus $status, int $deadlineOffset): void
+    #[DataProvider('lockedForMeTaskProvider')]
+    public function test_metask_cannot_open_edit_form_for_locked_task(TaskStatus $status, int $deadlineOffset): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
         $task = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => $status->value,
             'deadline' => now()->addDays($deadlineOffset),
         ]);
 
-        $this->actingAs($trainee, 'web')
-            ->get(route('tasks.edit', ['task' => $task->id]))
+        $this->actingAs($metask, 'web')
+            ->get(route('metasks.edit', ['task' => $task->id]))
             ->assertForbidden();
     }
 
-    #[DataProvider('lockedForTraineeProvider')]
-    public function test_trainee_cannot_update_locked_task_even_by_typing_url(TaskStatus $status, int $deadlineOffset): void
+    #[DataProvider('lockedForMeTaskProvider')]
+    public function test_metask_cannot_update_locked_task_even_by_typing_url(TaskStatus $status, int $deadlineOffset): void
     {
         // Mutasi yang sama lewat jalur update - disembunyikan tombolnya saja
         // tidak cukup, karena URL bisa diketik manual.
-        $trainee = $this->trainee();
+        $metask = $this->metask();
         $task = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => $status->value,
             'task' => 'Tidak boleh berubah',
             'start_date' => now()->subDays(3),
             'deadline' => now()->addDays($deadlineOffset),
         ]);
 
-        $this->actingAs($trainee, 'web')
-            ->put(route('tasks.update', ['task' => $task->id]), [
+        $this->actingAs($metask, 'web')
+            ->put(route('metasks.update', ['task' => $task->id]), [
                 'task' => 'Berubah diam-diam',
                 'start_date' => $task->start_date->format('Y-m-d H:i:s'),
                 'deadline' => $task->deadline->format('Y-m-d H:i:s'),
@@ -271,39 +271,39 @@ class LateTaskRecoveryTest extends TestCase
         $this->assertSame('Tidak boleh berubah', $task->fresh()->task);
     }
 
-    public function test_trainee_can_edit_own_progress_task(): void
+    public function test_metask_can_edit_own_progress_task(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
         $task = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => TaskStatus::Progress->value,
         ]);
 
-        $this->actingAs($trainee, 'web')
-            ->get(route('tasks.edit', ['task' => $task->id]))
+        $this->actingAs($metask, 'web')
+            ->get(route('metasks.edit', ['task' => $task->id]))
             ->assertOk();
     }
 
-    public function test_trainee_can_edit_done_task_whose_deadline_is_still_ahead(): void
+    public function test_metask_can_edit_done_task_whose_deadline_is_still_ahead(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
         $task = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => TaskStatus::Done->value,
             'deadline' => now()->addDays(2),
         ]);
 
-        $this->actingAs($trainee, 'web')
-            ->get(route('tasks.edit', ['task' => $task->id]))
+        $this->actingAs($metask, 'web')
+            ->get(route('metasks.edit', ['task' => $task->id]))
             ->assertOk();
 
-        $this->actingAs($trainee, 'web')->put(route('tasks.update', ['task' => $task->id]), [
-            'task' => 'Nama dikoreksi trainee',
+        $this->actingAs($metask, 'web')->put(route('metasks.update', ['task' => $task->id]), [
+            'task' => 'Nama dikoreksi metask',
             'start_date' => $task->start_date->format('Y-m-d H:i:s'),
             'deadline' => $task->deadline->format('Y-m-d H:i:s'),
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('Nama dikoreksi trainee', $task->fresh()->task);
+        $this->assertSame('Nama dikoreksi metask', $task->fresh()->task);
     }
 
     public function test_admin_can_edit_every_task_regardless_of_status(): void
@@ -314,18 +314,18 @@ class LateTaskRecoveryTest extends TestCase
             $task = $this->task(['status' => $status->value, 'deadline' => now()->subDay()]);
 
             $this->actingAs($admin, 'web')
-                ->get(route('admin.tasks.edit', ['task' => $task->id]))
+                ->get(route('admin.metasks.edit', ['task' => $task->id]))
                 ->assertOk();
         }
     }
 
     public function test_lock_reason_is_null_for_editable_task(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
-        $progress = $this->task(['trainee_id' => $trainee->id, 'status' => TaskStatus::Progress->value]);
+        $progress = $this->task(['metask_id' => $metask->id, 'status' => TaskStatus::Progress->value]);
         $doneAhead = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => TaskStatus::Done->value,
             'deadline' => now()->addDay(),
         ]);
@@ -336,39 +336,39 @@ class LateTaskRecoveryTest extends TestCase
 
     // ------------------------------------------------------------------- UI
 
-    public function test_trainee_list_hides_edit_button_for_locked_tasks(): void
+    public function test_metask_list_hides_edit_button_for_locked_tasks(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         $late = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'task' => 'Tugas terlambat',
             'status' => TaskStatus::Late->value,
             'deadline' => now()->subDay(),
         ]);
 
-        $html = (string) $this->actingAs($trainee, 'web')->get(route('tasks.index'))->getContent();
+        $html = (string) $this->actingAs($metask, 'web')->get(route('metasks.index'))->getContent();
 
         $this->assertStringNotContainsString(
-            route('tasks.edit', ['task' => $late->id]),
+            route('metasks.edit', ['task' => $late->id]),
             $html,
-            'Tugas terlambat tidak boleh punya tombol Edit di daftar trainee.',
+            'Tugas terlambat tidak boleh punya tombol Edit di daftar metask.',
         );
     }
 
-    public function test_trainee_list_shows_edit_button_for_progress_task(): void
+    public function test_metask_list_shows_edit_button_for_progress_task(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         $task = $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'task' => 'Tugas berjalan',
             'status' => TaskStatus::Progress->value,
         ]);
 
-        $html = (string) $this->actingAs($trainee, 'web')->get(route('tasks.index'))->getContent();
+        $html = (string) $this->actingAs($metask, 'web')->get(route('metasks.index'))->getContent();
 
-        $this->assertStringContainsString(route('tasks.edit', ['task' => $task->id]), $html);
+        $this->assertStringContainsString(route('metasks.edit', ['task' => $task->id]), $html);
     }
 
     public static function confirmationProvider(): array
@@ -380,45 +380,45 @@ class LateTaskRecoveryTest extends TestCase
     }
 
     #[DataProvider('confirmationProvider')]
-    public function test_trainee_list_asks_confirmation_before_editing_closed_task(TaskStatus $status): void
+    public function test_metask_list_asks_confirmation_before_editing_closed_task(TaskStatus $status): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => $status->value,
             'deadline' => now()->addDays(2),
         ]);
 
-        $html = (string) $this->actingAs($trainee, 'web')->get(route('tasks.index'))->getContent();
+        $html = (string) $this->actingAs($metask, 'web')->get(route('metasks.index'))->getContent();
 
         $this->assertStringContainsString('Yakin ingin mengubah ini?', $html);
     }
 
-    public function test_trainee_list_has_no_confirmation_for_progress_task(): void
+    public function test_metask_list_has_no_confirmation_for_progress_task(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         $this->task([
-            'trainee_id' => $trainee->id,
+            'metask_id' => $metask->id,
             'status' => TaskStatus::Progress->value,
             'deadline' => now()->addDays(2),
         ]);
 
-        $html = (string) $this->actingAs($trainee, 'web')->get(route('tasks.index'))->getContent();
+        $html = (string) $this->actingAs($metask, 'web')->get(route('metasks.index'))->getContent();
 
         $this->assertStringNotContainsString('Yakin ingin mengubah ini?', $html);
     }
 
     public function test_admin_list_has_no_confirmation_dialog(): void
     {
-        // Admin bebas mengedit tanpa peringatan - aturannya hanya untuk trainee.
+        // Admin bebas mengedit tanpa peringatan - aturannya hanya untuk metask.
         $this->task([
             'status' => TaskStatus::Done->value,
             'deadline' => now()->addDays(2),
         ]);
 
-        $html = (string) $this->authAsAdmin()->get(route('admin.tasks.index'))->getContent();
+        $html = (string) $this->authAsAdmin()->get(route('admin.metasks.index'))->getContent();
 
         $this->assertStringNotContainsString('Yakin ingin mengubah ini?', $html);
     }

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Validasi kredential login trainee (guard web).
+ * Validasi kredential login metask (guard web).
  */
 class LoginRequest extends FormRequest
 {

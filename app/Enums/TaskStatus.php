@@ -53,7 +53,7 @@ enum TaskStatus: string
      * PRD OQ-05 tidak memutuskan aturan transisi status, dan edge-case
      * table PRD menyebut "Task sudah `Late` -> tidak perlu diubah lagi".
      * Karena itu badge `Terlambat` dirender statis (tanpa pemicu) dan
-     * UpdateStatusRequest menolak perubahan dari status ini.
+     * UpdateMeTaskStatusRequest menolak perubahan dari status ini.
      */
     public function isSystemOwned(): bool
     {

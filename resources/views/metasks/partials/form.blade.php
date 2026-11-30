@@ -12,13 +12,13 @@
 
     // Form bersama untuk Create & Edit (design.md §9 & §11).
     //
-    // Catatan penting: input `disabled` (trainee) TIDAK ikut terkirim ke
-    // server. Backend tetap memaksa trainee_id dari authenticated user
-    // (lihat StoreTaskRequest::taskAttributes).
+    // Catatan penting: input `disabled` (MeTask) TIDAK ikut terkirim ke
+    // server. Backend tetap memaksa metask_id dari authenticated user
+    // (lihat StoreMeTaskRequest::taskAttributes).
     //
     // Task `late` punya mode khusus: hanya `deadline` yang boleh diubah.
     // Field lain di-render sebagai teks mati (bukan input), jadi form tetap
-    // submit payload normal - dan `UpdateTaskRequest` tetap memangkas payload
+    // submit payload normal - dan `UpdateMeTaskRequest` tetap memangkas payload
     // ke `deadline` saja walau request dibuat-buat.
     $dateTimeFormat = 'Y-m-d\TH:i';
     $locked = $task->exists && $task->hasLockedEditFields();
@@ -57,10 +57,10 @@
             </div>
         @endif
 
-        {{-- Trainee --}}
+        {{-- MeTask --}}
         <div>
             <div class="flex items-baseline justify-between gap-3">
-                <label for="trainee_id" class="block text-[13px] font-medium text-ink-soft">Trainee</label>
+                <label for="metask_id" class="block text-[13px] font-medium text-ink-soft">MeTask</label>
 
                 @unless ($isAdmin)
                     <span class="inline-flex items-center gap-1 text-[11px] font-medium text-ink-faint">
@@ -73,19 +73,19 @@
             @if ($isAdmin)
                 <div class="relative mt-1.5">
                     <select
-                        id="trainee_id"
-                        name="trainee_id"
+                        id="metask_id"
+                        name="metask_id"
                         required
                         @disabled($locked)
                         class="h-10 w-full appearance-none rounded-md border border-line-strong bg-surface pl-3 pr-9 text-sm text-ink transition-colors outline-none hover:bg-surface-hover focus-visible:border-accent disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-soft"
                     >
-                        <option value="">Pilih trainee</option>
-                        @foreach ($trainees as $trainee)
+                        <option value="">Pilih MeTask</option>
+                        @foreach ($metasks as $metask)
                             <option
-                                value="{{ $trainee->id }}"
-                                @selected((int) old('trainee_id', $task->trainee_id) === $trainee->id)
+                                value="{{ $metask->id }}"
+                                @selected((int) old('metask_id', $task->metask_id) === $metask->id)
                             >
-                                {{ $trainee->name }}
+                                {{ $metask->name }}
                             </option>
                         @endforeach
                     </select>
@@ -97,7 +97,7 @@
                 <div class="mt-1.5 flex h-10 items-center gap-2.5 rounded-md border border-line bg-surface-sunken px-3">
                     <x-icon name="user" class="size-4 shrink-0 text-ink-faint" />
                     <input
-                        id="trainee_id"
+                        id="metask_id"
                         type="text"
                         value="{{ $currentUser?->name }}"
                         disabled
@@ -106,7 +106,7 @@
                 </div>
             @endif
 
-            <x-field-error name="trainee_id" />
+            <x-field-error name="metask_id" />
         </div>
 
         {{-- Task --}}
@@ -206,7 +206,7 @@
 
     {{--
         Aksi:
-        - Cancel  : membatalkan tanpa menyimpan, kembali ke daftar task.
+        - Batal   : membatalkan tanpa menyimpan, kembali ke daftar task.
         - Submit : membuka konfirmasi lebih dulu sebelum mengirim.
     --}}
     <div class="mt-7 flex items-center justify-end gap-2.5 border-t border-line pt-5">
@@ -218,7 +218,7 @@
         --}}
         <x-button
             variant="secondary"
-            :href="route($prefix.'tasks.index')"
+            :href="route($prefix.'metasks.index')"
             x-bind:disabled="busy"
         >
             Batal
@@ -227,7 +227,7 @@
         {{-- Submit pertama membuka konfirmasi, bukan langsung mengirim. --}}
         <x-button type="button" @click="confirmOpen = true" x-bind:disabled="busy">
             <span x-show="!busy">{{ $submitLabel }}</span>
-            <span x-cloak x-show="busy">Saving...</span>
+            <span x-cloak x-show="busy">Menyimpan...</span>
         </x-button>
     </div>
 
@@ -236,7 +236,7 @@
         title="Simpan tugas ini?"
         message="Apakah Anda yakin ingin menyimpan tugas ini?"
         confirm-label="Simpan"
-        busy-label="Saving"
+        busy-label="Menyimpan"
         open="confirmOpen"
         form-id="{{ $formId }}"
     />

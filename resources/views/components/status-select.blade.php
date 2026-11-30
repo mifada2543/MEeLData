@@ -31,7 +31,7 @@
     Komponen ini HANYA untuk status yang boleh diubah user. Status milik
     sistem (`late`) tidak dirender di sini - pemanggil memakai
     <x-status-badge> statis, supaya tidak ada affordance yang menjanjikan
-    aksi. Aturan yang sama ditegakkan server-side di UpdateStatusRequest.
+    aksi. Aturan yang sama ditegakkan server-side di UpdateMeTaskStatusRequest.
 --}}
 <div
     x-data="{
@@ -164,7 +164,7 @@
         class="fixed top-0 left-0 z-50 w-44 overflow-hidden rounded-lg border border-line bg-surface p-1 shadow-popover"
         role="menu"
     >
-        <form method="POST" action="{{ route($routePrefix.'tasks.status', ['task' => $task->id]) }}">
+        <form method="POST" action="{{ route($routePrefix.'metasks.status', ['task' => $task->id]) }}">
             @csrf
             @method('PATCH')
 
@@ -193,7 +193,7 @@
     <noscript>
         <form
             method="POST"
-            action="{{ route($routePrefix.'tasks.status', ['task' => $task->id]) }}"
+            action="{{ route($routePrefix.'metasks.status', ['task' => $task->id]) }}"
             class="mt-1.5 flex items-center gap-1"
         >
             @csrf

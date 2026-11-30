@@ -24,12 +24,12 @@
         </div>
 
         <div class="p-6">
-            @include('tasks.partials.form', [
+            @include('metasks.partials.form', [
                 'task' => $task,
-                'trainees' => $trainees,
+                'metasks' => $metasks,
                 'isAdmin' => $isAdmin,
                 'prefix' => $prefix,
-                'action' => route($prefix.'tasks.update', ['task' => $task->id]),
+                'action' => route($prefix.'metasks.update', ['task' => $task->id]),
                 'submitLabel' => 'Simpan Perubahan',
                 'formId' => 'task-form',
             ])

@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TaskStatus;
-use Database\Factories\TraineeTaskFactory;
+use Database\Factories\MeTaskFactory;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property int $trainee_id
+ * @property int $metask_id
  * @property string $task
  * @property string|null $desc
  * @property Carbon $start_date
@@ -24,12 +24,12 @@ use Illuminate\Support\Carbon;
  * @property int|null $deleted_by
  * @property Carbon|null $deleted_at
  */
-class TraineeTask extends Model
+class MeTask extends Model
 {
-    /** @use HasFactory<TraineeTaskFactory> */
+    /** @use HasFactory<MeTaskFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
-    protected $table = 'trainee_tasks';
+    protected $table = 'metasks';
 
     /**
      * `id` (UUID) dihasilkan otomatis oleh HasUuids, sehingga tidak perlu
@@ -38,7 +38,7 @@ class TraineeTask extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'trainee_id',
+        'metask_id',
         'task',
         'desc',
         'start_date',
@@ -74,17 +74,17 @@ class TraineeTask extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-    public function trainee(): BelongsTo
+    public function metask(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'trainee_id');
+        return $this->belongsTo(User::class, 'metask_id');
     }
 
     /**
      * Scope wajib untuk seluruh query task: membatasi data sesuai aktor.
-     * Admin melihat seluruh task, trainee hanya task miliknya.
+     * Admin melihat seluruh task, metask hanya task miliknya.
      * Halaman list, export, dan dashboard memakai scope ini agar konsisten.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeVisibleTo(Builder $query, ?AuthenticatableContract $actor): Builder
     {
@@ -92,13 +92,13 @@ class TraineeTask extends Model
             return $query;
         }
 
-        return $query->where($query->qualifyColumn('trainee_id'), $actor?->getAuthIdentifier());
+        return $query->where($query->qualifyColumn('metask_id'), $actor?->getAuthIdentifier());
     }
 
     /**
      * Filter berdasarkan status. Dipakai oleh list, export, dan dashboard.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeStatusIs(Builder $query, ?string $status): Builder
     {
@@ -107,6 +107,21 @@ class TraineeTask extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * Filter departemen MeTask. Hanya dipakai admin; MeTask tetap terisolasi
+     * oleh `visibleTo()` sebelum scope ini dijalankan.
+     *
+     * @param  Builder<MeTask>  $query
+     */
+    public function scopeDepartmentIs(Builder $query, ?string $department): Builder
+    {
+        if ($department === null || $department === '') {
+            return $query;
+        }
+
+        return $query->whereHas('metask', fn ($q) => $q->where('department', $department));
     }
 
     /**
@@ -120,7 +135,7 @@ class TraineeTask extends Model
      * (lihat `scopeAwaitingScheduler`) - itulah yang membuat hitungan mundur
      * "sudah lewat …" sempat terlihat.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeOverdueProgress(Builder $query): Builder
     {
@@ -142,7 +157,7 @@ class TraineeTask extends Model
      * penyaring `scopeOverdueProgress()` - kalau tidak, setiap task yang
      * baru lewat deadline akan memicu peringatan "scheduler tidak aktif".
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeAwaitingScheduler(Builder $query): Builder
     {
@@ -156,14 +171,14 @@ class TraineeTask extends Model
      */
     public static function lateMarkAfterSeconds(): int
     {
-        return max(0, (int) config('meeldata.late_mark_after_seconds', 120));
+        return max(0, (int) config('medata.late_mark_after_seconds', 120));
     }
 
     /**
      * Deadline akan segera jatuh tempo (dalam N hari) dan belum selesai.
      * Task berstatus `late` tidak termasuk karena deadline-nya sudah lewat.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeApproachingDeadline(Builder $query, int $days = 3): Builder
     {
@@ -177,7 +192,7 @@ class TraineeTask extends Model
     }
 
     /**
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeStatusLate(Builder $query): Builder
     {
@@ -199,7 +214,7 @@ class TraineeTask extends Model
      *
      * Tidak ada jeda yang bisa memicu flip-flop bolak-balik.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeLateWithFutureDeadline(Builder $query): Builder
     {
@@ -228,7 +243,7 @@ class TraineeTask extends Model
      * (Asia/Jakarta), sedangkan `NOW()` memakai timezone session MySQL. Di
      * server UTC keduanya meleset 7 jam dan pengurutan jadi salah.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeByWorkPriority(Builder $query): Builder
     {
@@ -256,7 +271,7 @@ class TraineeTask extends Model
     /**
      * Hanya task yang sudah soft-delete (halaman Sampah).
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeTrashed(Builder $query): Builder
     {
@@ -264,7 +279,7 @@ class TraineeTask extends Model
     }
 
     /**
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      */
     public function scopeRecent(Builder $query): Builder
     {
@@ -344,7 +359,7 @@ class TraineeTask extends Model
      *
      * Aturan:
      * - Admin bebas mengedit seluruh task, tanpa kecuali.
-     * - Trainee hanya boleh mengedit task `progress` miliknya.
+     * - MeTask hanya boleh mengedit task `progress` miliknya.
      * - `late` terkunci penuh untuk semua: statusnya berasal dari deadline,
      *   jadi memperbaiki metadata tidak akan mengubah apa pun.
      * - `done`/`canceled` yang deadline-nya SUDAH lewat juga terkunci: saat
@@ -367,16 +382,16 @@ class TraineeTask extends Model
     }
 
     /**
-     * Alasan task ini tidak boleh diedit trainee, untuk pesan 403.
+     * Alasan task ini tidak boleh diedit metask, untuk pesan 403.
      */
     public function editLockReason(): ?string
     {
         if ($this->status === TaskStatus::Late) {
-            return 'Tugas yang sudah terlambat tidak dapat diubah oleh trainee.';
+            return 'Tugas yang sudah terlambat tidak dapat diubah oleh metask.';
         }
 
         if (in_array($this->status, [TaskStatus::Done, TaskStatus::Canceled], true) && $this->isOverdue()) {
-            return 'Tugas ini sudah lewat deadline, sehingga tidak dapat diubah lagi oleh trainee.';
+            return 'Tugas ini sudah lewat deadline, sehingga tidak dapat diubah lagi oleh metask.';
         }
 
         return null;
@@ -404,7 +419,7 @@ class TraineeTask extends Model
      * tanggal deadline nya saja yang bisa diubah serta ubah statusnya menjadi
      * progress". Jadi nama, deskripsi, dan tanggal mulai ikut terkunci.
      *
-     * Dicegukan server-side di `UpdateTaskRequest` - `readonly` di HTML
+     * Dicegukan server-side di `UpdateMeTaskRequest` - `readonly` di HTML
      * bukan pengaman karena request bisa dibuat-buat.
      */
     public function hasLockedEditFields(): bool

@@ -24,25 +24,25 @@ class TaskDateRulesTest extends TestCase
 
     public function test_create_rejects_past_start_date(): void
     {
-        $this->authAsAdmin()->post(route('admin.tasks.store'), [
-            'trainee_id' => $this->trainee()->id,
+        $this->authAsAdmin()->post(route('admin.metasks.store'), [
+            'metask_id' => $this->metask()->id,
             'task' => 'Task lampau',
             ...$this->pastDates(),
         ])->assertSessionHasErrors('start_date');
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
     }
 
     public function test_create_rejects_past_deadline_even_with_future_start(): void
     {
-        $this->authAsAdmin()->post(route('admin.tasks.store'), [
-            'trainee_id' => $this->trainee()->id,
+        $this->authAsAdmin()->post(route('admin.metasks.store'), [
+            'metask_id' => $this->metask()->id,
             'task' => 'Deadline lampau',
             'start_date' => now()->format('Y-m-d H:i:s'),
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'),
         ])->assertSessionHasErrors('deadline');
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
     }
 
     public function test_create_accepts_current_minute(): void
@@ -51,36 +51,36 @@ class TaskDateRulesTest extends TestCase
         // sedang berjalan harus tetap diterima.
         $minute = now()->format('Y-m-d H:i');
 
-        $this->authAsAdmin()->post(route('admin.tasks.store'), [
-            'trainee_id' => $this->trainee()->id,
+        $this->authAsAdmin()->post(route('admin.metasks.store'), [
+            'metask_id' => $this->metask()->id,
             'task' => 'Mulai menit ini',
             'start_date' => $minute,
             'deadline' => now()->addDays(2)->format('Y-m-d H:i:s'),
         ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('trainee_tasks', ['task' => 'Mulai menit ini']);
+        $this->assertDatabaseHas('metasks', ['task' => 'Mulai menit ini']);
     }
 
     public function test_create_rejects_deadline_before_start(): void
     {
-        $this->authAsAdmin()->post(route('admin.tasks.store'), [
-            'trainee_id' => $this->trainee()->id,
+        $this->authAsAdmin()->post(route('admin.metasks.store'), [
+            'metask_id' => $this->metask()->id,
             'task' => 'Urutan salah',
             'start_date' => now()->addDays(5)->format('Y-m-d H:i:s'),
             'deadline' => now()->addDay()->format('Y-m-d H:i:s'),
         ])->assertSessionHasErrors('deadline');
     }
 
-    public function test_trainee_create_also_rejects_past_dates(): void
+    public function test_metask_create_also_rejects_past_dates(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
-        $this->actingAs($trainee, 'web')->post(route('tasks.store'), [
-            'task' => 'Trainee lampau',
+        $this->actingAs($metask, 'web')->post(route('metasks.store'), [
+            'task' => 'MeTask lampau',
             ...$this->pastDates(),
         ])->assertSessionHasErrors('start_date');
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
     }
 
     // ------------------------------------------------------------------ edit
@@ -94,7 +94,7 @@ class TaskDateRulesTest extends TestCase
 
         $before = $task->start_date;
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', $task), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', $task), [
             'task' => 'Deskripsi diperbaiki',
             'desc' => 'hanya desc',
             // Dikirim apa adanya oleh form, tidak disentuh admin.
@@ -102,7 +102,7 @@ class TaskDateRulesTest extends TestCase
             'deadline' => $task->deadline->format('Y-m-d H:i:s'),
         ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'task' => 'Deskripsi diperbaiki',
             'desc' => 'hanya desc',
@@ -118,7 +118,7 @@ class TaskDateRulesTest extends TestCase
             'deadline' => now()->addDays(3),
         ]);
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', $task), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', $task), [
             'task' => $task->task,
             'start_date' => $task->start_date->copy()->startOfMinute()->format('Y-m-d H:i:s'),
             'deadline' => $task->deadline->format('Y-m-d H:i:s'),
@@ -133,8 +133,8 @@ class TaskDateRulesTest extends TestCase
         ]);
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.edit', $task))
-            ->put(route('admin.tasks.update', $task), [
+            ->from(route('admin.metasks.edit', $task))
+            ->put(route('admin.metasks.update', $task), [
                 'task' => $task->task,
                 'start_date' => now()->subDays(2)->format('Y-m-d H:i:s'),
                 'deadline' => now()->addDays(3)->format('Y-m-d H:i:s'),
@@ -150,8 +150,8 @@ class TaskDateRulesTest extends TestCase
         ]);
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.edit', $task))
-            ->put(route('admin.tasks.update', $task), [
+            ->from(route('admin.metasks.edit', $task))
+            ->put(route('admin.metasks.update', $task), [
                 'task' => $task->task,
                 'start_date' => now()->addDay()->format('Y-m-d H:i:s'),
                 'deadline' => now()->subDay()->format('Y-m-d H:i:s'),
@@ -168,13 +168,13 @@ class TaskDateRulesTest extends TestCase
             'deadline' => now()->subDays(2),
         ]);
 
-        $this->authAsAdmin()->put(route('admin.tasks.update', $task), [
+        $this->authAsAdmin()->put(route('admin.metasks.update', $task), [
             'task' => $task->task,
             'start_date' => $task->start_date->format('Y-m-d H:i:s'), // tetap lampau
             'deadline' => now()->addDays(5)->format('Y-m-d H:i:s'),  // diperpanjang
         ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'deadline' => now()->addDays(5)->format('Y-m-d H:i:s'),
         ]);
@@ -184,15 +184,15 @@ class TaskDateRulesTest extends TestCase
 
     public function test_import_rejects_row_with_past_start_date(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = $this->importFile('Row Lampau', now()->subDays(3), now()->addDays(2));
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), [
-            'file' => new UploadedFile($path, 'tasks.xlsx', null, null, true),
+        $this->authAsAdmin()->post(route('admin.metasks.import'), [
+            'file' => new UploadedFile($path, 'metasks.xlsx', null, null, true),
         ]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             'tidak boleh sebelum waktu sekarang',
             collect(session('import_errors'))->first()['reason']
@@ -203,15 +203,15 @@ class TaskDateRulesTest extends TestCase
 
     public function test_import_rejects_row_with_past_deadline(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = $this->importFile('Deadline Lampau', now()->addDay(), now()->subDay());
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), [
-            'file' => new UploadedFile($path, 'tasks.xlsx', null, null, true),
+        $this->authAsAdmin()->post(route('admin.metasks.import'), [
+            'file' => new UploadedFile($path, 'metasks.xlsx', null, null, true),
         ]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             'Tanggal deadline tidak boleh sebelum waktu sekarang',
             collect(session('import_errors'))->first()['reason']
@@ -222,15 +222,15 @@ class TaskDateRulesTest extends TestCase
 
     public function test_import_accepts_current_minute(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = $this->importFile('Menit Ini', now(), now()->addDays(3));
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), [
-            'file' => new UploadedFile($path, 'tasks.xlsx', null, null, true),
+        $this->authAsAdmin()->post(route('admin.metasks.import'), [
+            'file' => new UploadedFile($path, 'metasks.xlsx', null, null, true),
         ]);
 
-        $this->assertDatabaseHas('trainee_tasks', ['task' => 'Menit Ini']);
+        $this->assertDatabaseHas('metasks', ['task' => 'Menit Ini']);
 
         @unlink($path);
     }
@@ -245,7 +245,7 @@ class TaskDateRulesTest extends TestCase
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
-            'trainee_email', 'task', 'description', 'start_date', 'deadline', 'status',
+            'metask_email', 'task', 'description', 'start_date', 'deadline', 'status',
         ], null, 'A1');
         $sheet->fromArray([
             'andi@example.com',

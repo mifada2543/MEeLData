@@ -6,11 +6,11 @@
      * Tombol Edit pada baris tabel.
      *
      * Tiga kondisi, semuanya diputuskan server lewat
-     * `TraineeTask::isEditableBy()`:
+     * `MeTask::isEditableBy()`:
      *
      *  1. Terkunci  -> tidak dirender sama sekali. Menampilkan tombol yang
      *     pasti ditolak 403 hanya menambah frustrating; aturan mainnya ada di
-     *     `TraineeTaskController::authorizeEdit()`.
+     *     `MeTaskController::authorizeEdit()`.
      *  2. Perlu konfirmasi -> dialog dulu, baru form edit dibuka. Ini untuk
      *     task `done`/`canceled` yang deadline-nya belum terlewati.
      *  3. Normal -> tautan biasa.
@@ -37,7 +37,7 @@
 
     $editable = $task->isEditableBy($actor);
     $needsConfirm = $editable && $task->editNeedsConfirmation($actor);
-    $editUrl = route($prefix.'tasks.edit', ['task' => $task->id]);
+    $editUrl = route($prefix.'metasks.edit', ['task' => $task->id]);
 
     // Pesan dialog disiapkan di variabel terpisah: ekspresi Blade pada
     // atribut komponen yang memuat `\"` akan merusak parsing tag komponen.
@@ -63,7 +63,7 @@
                     type="button"
                     @click="editOpen = true"
                     class="rounded-md p-1.5 text-ink-faint transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none"
-                    title="Edit task"
+                    title="Ubah tugas"
                 >
                     <x-icon name="pencil" class="size-4" />
                     <span class="sr-only">Ubah {{ $task->task }}</span>
@@ -81,7 +81,7 @@
     <a
         href="{{ $editUrl }}"
         class="rounded-md p-1.5 text-ink-faint transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none"
-        title="Edit task"
+        title="Ubah tugas"
     >
         <x-icon name="pencil" class="size-4" />
         <span class="sr-only">Ubah {{ $task->task }}</span>

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -23,10 +23,10 @@ class DashboardTest extends TestCase
     {
         $admin = $this->admin();
 
-        TraineeTask::factory()->count(2)->create(['status' => TaskStatus::Progress]);
-        TraineeTask::factory()->create(['status' => TaskStatus::Done]);
-        TraineeTask::factory()->create(['status' => TaskStatus::Late]);
-        TraineeTask::factory()->create(['status' => TaskStatus::Canceled]);
+        MeTask::factory()->count(2)->create(['status' => TaskStatus::Progress]);
+        MeTask::factory()->create(['status' => TaskStatus::Done]);
+        MeTask::factory()->create(['status' => TaskStatus::Late]);
+        MeTask::factory()->create(['status' => TaskStatus::Canceled]);
 
         $response = $this->actingAs($admin, 'web')->get(route('admin.dashboard'));
 
@@ -40,14 +40,14 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $stats['late']);
     }
 
-    public function test_trainee_dashboard_only_counts_own_tasks(): void
+    public function test_metask_dashboard_only_counts_own_tasks(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
-        TraineeTask::factory()->count(3)->create(['trainee_id' => $trainee->id]);
-        TraineeTask::factory()->count(5)->create();
+        MeTask::factory()->count(3)->create(['metask_id' => $metask->id]);
+        MeTask::factory()->count(5)->create();
 
-        $response = $this->actingAs($trainee, 'web')->get(route('dashboard'));
+        $response = $this->actingAs($metask, 'web')->get(route('dashboard'));
 
         $response->assertOk();
         $this->assertSame(3, $response->viewData('stats')['total']);
@@ -57,7 +57,7 @@ class DashboardTest extends TestCase
     {
         $admin = $this->admin();
 
-        TraineeTask::factory()->count(8)->create();
+        MeTask::factory()->count(8)->create();
 
         $response = $this->actingAs($admin, 'web')->get(route('admin.dashboard'));
 
@@ -70,11 +70,11 @@ class DashboardTest extends TestCase
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
         $admin = $this->admin();
 
-        $oldest = TraineeTask::factory()->create([
+        $oldest = MeTask::factory()->create([
             'task' => 'Oldest',
             'created_at' => now()->subDays(5),
         ]);
-        $newest = TraineeTask::factory()->create([
+        $newest = MeTask::factory()->create([
             'task' => 'Newest',
             'created_at' => now(),
         ]);
@@ -92,19 +92,19 @@ class DashboardTest extends TestCase
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
         $admin = $this->admin();
 
-        $within = TraineeTask::factory()->create([
+        $within = MeTask::factory()->create([
             'task' => 'Due tomorrow',
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDay()->format('Y-m-d H:i:s'), // +1 hari
         ]);
 
-        $boundary = TraineeTask::factory()->create([
+        $boundary = MeTask::factory()->create([
             'task' => 'Due in three days',
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDays(3)->format('Y-m-d H:i:s'), // +3 hari
         ]);
 
-        $outside = TraineeTask::factory()->create([
+        $outside = MeTask::factory()->create([
             'task' => 'Due next month',
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDays(10)->format('Y-m-d H:i:s'), // +10 hari
@@ -126,7 +126,7 @@ class DashboardTest extends TestCase
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
         $admin = $this->admin();
 
-        $lateTask = TraineeTask::factory()->create([
+        $lateTask = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'),
         ]);
@@ -140,18 +140,18 @@ class DashboardTest extends TestCase
         $this->assertTrue($lateIds->contains($lateTask->id));
     }
 
-    public function test_trainee_dashboard_never_shows_other_trainees_tasks(): void
+    public function test_metask_dashboard_never_shows_other_metasks_tasks(): void
     {
-        $trainee = $this->trainee();
-        $otherTask = TraineeTask::factory()->create([
-            'task' => 'Other trainee secret task',
+        $metask = $this->metask();
+        $otherTask = MeTask::factory()->create([
+            'task' => 'Other metask secret task',
             'status' => TaskStatus::Late,
         ]);
 
-        $response = $this->actingAs($trainee, 'web')->get(route('dashboard'));
+        $response = $this->actingAs($metask, 'web')->get(route('dashboard'));
 
         $response->assertOk();
-        $response->assertDontSee('Other trainee secret task');
+        $response->assertDontSee('Other metask secret task');
         $this->assertCount(0, $response->viewData('lateTasks'));
     }
 

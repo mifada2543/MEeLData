@@ -11,10 +11,10 @@ use Illuminate\Validation\Rule;
 /**
  * Validasi create task.
  *
- * Trainee: `trainee_id` diabaikan sepenuhnya dan selalu menggunakan
- * authenticated user (lihat TraineeTaskController::store).
+ * MeTask: `metask_id` diabaikan sepenuhnya dan selalu menggunakan
+ * authenticated user (lihat MeTaskController::store).
  */
-class StoreTaskRequest extends FormRequest
+class StoreMeTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -22,8 +22,8 @@ class StoreTaskRequest extends FormRequest
     }
 
     /**
-     * Hanya admin yang boleh menentukan trainee; trainee tidak punya
-     * jalur untuk memilih trainee lain.
+     * Hanya admin yang boleh menentukan metask; metask tidak punya
+     * jalur untuk memilih metask lain.
      */
     protected function isAdmin(): bool
     {
@@ -38,12 +38,12 @@ class StoreTaskRequest extends FormRequest
         $isAdmin = $this->isAdmin();
 
         return [
-            'trainee_id' => [
+            'metask_id' => [
                 $isAdmin ? 'required' : 'nullable',
                 'integer',
-                // Hanya akun trainee yang boleh menjadi assignee. Akun admin
+                // Hanya akun MeTask yang boleh menjadi assignee. Akun admin
                 // ditolak walau request dibuat-buat secara manual.
-                Rule::exists('users', 'id')->where('role', User::ROLE_TRAINEE),
+                Rule::exists('users', 'id')->where('role', User::ROLE_METASK),
             ],
             'task' => ['required', 'string', 'max:255'],
             'desc' => ['nullable', 'string'],
@@ -57,18 +57,18 @@ class StoreTaskRequest extends FormRequest
     }
 
     /**
-     * Trainee tidak boleh menentukan trainee_id dari request.
+     * MeTask tidak boleh menentukan metask_id dari request.
      */
     protected function prepareForValidation(): void
     {
         if (! $this->isAdmin()) {
-            $this->merge(['trainee_id' => $this->user()?->id]);
+            $this->merge(['metask_id' => $this->user()?->id]);
         }
     }
 
     /**
-     * Data siap disimpan. `trainee_id` selalu berasal dari session
-     * untuk trainee, bukan dari payload client.
+     * Data siap disimpan. `metask_id` selalu berasal dari session
+     * untuk metask, bukan dari payload client.
      *
      * @return array<string, mixed>
      */
@@ -76,8 +76,8 @@ class StoreTaskRequest extends FormRequest
     {
         $data = $this->validated();
 
-        $data['trainee_id'] = $this->isAdmin()
-            ? $data['trainee_id']
+        $data['metask_id'] = $this->isAdmin()
+            ? $data['metask_id']
             : $this->user()?->id;
 
         if (empty($data['status'])) {

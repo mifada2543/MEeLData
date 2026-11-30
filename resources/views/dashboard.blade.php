@@ -12,16 +12,16 @@ $prefix = $isAdmin ? 'admin.' : '';
 * filter yang sesuai. Tujuan: task terlambat harus bisa ditemukan dari
 * mana pun, bukan hanya dengan menggulir halaman daftar.
 */
-$tasksRoute = route($prefix.'tasks.index');
+$tasksRoute = route($prefix.'metasks.index');
 
 $statusUrl = fn (?string $status) => $status
-? route($prefix.'tasks.index', ['status' => $status])
+? route($prefix.'metasks.index', ['status' => $status])
 : $tasksRoute;
 @endphp
 
 @section('title', 'Dashboard')
 @section('heading', 'Dashboard')
-@section('subheading', $isAdmin ? 'Ringkasan seluruh tugas trainee' : 'Ringkasan tugas yang ditugaskan kepada Anda')
+@section('subheading', $isAdmin ? 'Ringkasan seluruh tugas MeTask' : 'Ringkasan tugas yang ditugaskan kepada Anda')
 
 @section('content')
 {{--
@@ -89,7 +89,7 @@ $statusUrl = fn (?string $status) => $status
 <div class="mt-4 grid gap-4 lg:grid-cols-3">
     @include('dashboard.partials.task-list', [
     'heading' => 'Tugas Terbaru',
-    'tasks' => $recentTasks,
+    'metasks' => $recentTasks,
     // Halaman daftar selalu menampilkan seluruh task aktif -
     // apa pun statusnya, termasuk yang terlambat.
     'total' => $stats['total'],
@@ -101,7 +101,7 @@ $statusUrl = fn (?string $status) => $status
 
     @include('dashboard.partials.task-list', [
     'heading' => 'Mendekati Deadline',
-    'tasks' => $approachingTasks,
+    'metasks' => $approachingTasks,
     'total' => $approachingCount,
     // Tidak ada filter "mendekati deadline" di halaman daftar, jadi
     // tautannya ke daftar progress tanpa filter status lain.
@@ -113,7 +113,7 @@ $statusUrl = fn (?string $status) => $status
 
     @include('dashboard.partials.task-list', [
     'heading' => 'Tugas Terlambat',
-    'tasks' => $lateTasks,
+    'metasks' => $lateTasks,
     'total' => $lateCount,
     'filterUrl' => $statusUrl('late'),
     'isAdmin' => $isAdmin,

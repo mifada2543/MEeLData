@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
 use App\Imports\TasksImport;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Support\UploadLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -47,22 +47,22 @@ class ImportTest extends TestCase
 
         (new Xlsx($spreadsheet))->save($this->tmpPath);
 
-        return new UploadedFile($this->tmpPath, 'tasks.xlsx', null, null, true);
+        return new UploadedFile($this->tmpPath, 'metasks.xlsx', null, null, true);
     }
 
     protected function header(): array
     {
-        return ['trainee_email', 'task', 'description', 'start_date', 'deadline', 'status'];
+        return ['metask_email', 'task', 'description', 'start_date', 'deadline', 'status'];
     }
 
-    protected function traineeHeader(): array
+    protected function metaskHeader(): array
     {
         return ['task', 'description', 'start_date', 'deadline', 'status'];
     }
 
     public function test_valid_import_creates_tasks(): void
     {
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
@@ -71,26 +71,26 @@ class ImportTest extends TestCase
         ]);
 
         $response = $this->authAsAdmin()
-            ->post(route('admin.tasks.import'), ['file' => $file]);
+            ->post(route('admin.metasks.import'), ['file' => $file]);
 
         $response->assertRedirect();
         $response->assertSessionHas('imported_count', 2);
         $response->assertSessionHas('import_errors', []);
 
-        $this->assertDatabaseHas('trainee_tasks', ['task' => 'Task A', 'trainee_id' => $trainee->id]);
-        $this->assertDatabaseHas('trainee_tasks', ['task' => 'Task B', 'status' => TaskStatus::Done->value]);
+        $this->assertDatabaseHas('metasks', ['task' => 'Task A', 'metask_id' => $metask->id]);
+        $this->assertDatabaseHas('metasks', ['task' => 'Task B', 'status' => TaskStatus::Done->value]);
     }
 
     public function test_partial_success_reports_failed_rows_with_row_numbers(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             // Row 2: valid
             ['andi@example.com', 'Valid Task', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
-            // Row 3: trainee tidak ditemukan
-            ['nobody@example.com', 'Unknown Trainee', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
+            // Row 3: metask tidak ditemukan
+            ['nobody@example.com', 'Unknown MeTask', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
             // Row 4: deadline invalid
             ['andi@example.com', 'Bad Deadline', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), 'not-a-date', 'progress'],
             // Row 5: status late ditolak
@@ -98,7 +98,7 @@ class ImportTest extends TestCase
         ]);
 
         $response = $this->authAsAdmin()
-            ->post(route('admin.tasks.import'), ['file' => $file]);
+            ->post(route('admin.metasks.import'), ['file' => $file]);
 
         $response->assertSessionHas('imported_count', 1);
         $response->assertSessionHas('import_failed');
@@ -106,10 +106,10 @@ class ImportTest extends TestCase
         $errors = collect(session('import_errors'));
 
         // Valid task tersimpan, tiga task gagal.
-        $this->assertDatabaseHas('trainee_tasks', ['task' => 'Valid Task']);
-        $this->assertDatabaseMissing('trainee_tasks', ['task' => 'Unknown Trainee']);
-        $this->assertDatabaseMissing('trainee_tasks', ['task' => 'Bad Deadline']);
-        $this->assertDatabaseMissing('trainee_tasks', ['task' => 'Late Task']);
+        $this->assertDatabaseHas('metasks', ['task' => 'Valid Task']);
+        $this->assertDatabaseMissing('metasks', ['task' => 'Unknown MeTask']);
+        $this->assertDatabaseMissing('metasks', ['task' => 'Bad Deadline']);
+        $this->assertDatabaseMissing('metasks', ['task' => 'Late Task']);
 
         // Nomor baris mengacu pada baris Excel asli (heading = row 1).
         $rows = $errors->pluck('row')->all();
@@ -121,59 +121,59 @@ class ImportTest extends TestCase
         $this->assertStringContainsString('"late"/"Terlambat" tidak diperbolehkan', $reasons);
     }
 
-    public function test_admin_row_without_trainee_email_fails(): void
+    public function test_admin_row_without_metask_email_fails(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['', 'No Email', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $response = $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $response->assertSessionHas('import_failed');
 
         $errors = collect(session('import_errors'));
         $this->assertSame(2, $errors->first()['row']);
-        $this->assertStringContainsString('Email trainee wajib diisi', $errors->first()['reason']);
+        $this->assertStringContainsString('Email metask wajib diisi', $errors->first()['reason']);
     }
 
     public function test_admin_row_with_invalid_email_format_fails(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['bukan-email', 'Invalid Email', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $response = $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $response->assertSessionHas('import_failed');
         $this->assertStringContainsString(
-            'Format email trainee',
+            'Format email MeTask',
             collect(session('import_errors'))->first()['reason'],
         );
     }
 
     public function test_admin_import_without_email_column_rejects_rows(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
-            $this->traineeHeader(),
+            $this->metaskHeader(),
             ['Tanpa Kolom Email', 'Desc', now()->addDay()->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $response = $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $response->assertSessionHas('import_failed');
         $this->assertStringContainsString(
-            'Email trainee wajib diisi',
+            'Email metask wajib diisi',
             collect(session('import_errors'))->first()['reason'],
         );
     }
@@ -188,28 +188,28 @@ class ImportTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'web')
-            ->post(route('admin.tasks.import'), ['file' => $file]);
+            ->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $response->assertSessionHas('import_failed');
         $this->assertStringContainsString(
-            'bukan akun trainee',
+            'bukan akun MeTask',
             collect(session('import_errors'))->first()['reason'],
         );
     }
 
     public function test_row_without_task_name_fails(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', '', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             'Nama tugas wajib diisi',
             collect(session('import_errors'))->first()['reason'],
@@ -218,16 +218,16 @@ class ImportTest extends TestCase
 
     public function test_description_may_be_empty(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', 'No Description', '', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'task' => 'No Description',
             'desc' => null,
         ]);
@@ -235,16 +235,16 @@ class ImportTest extends TestCase
 
     public function test_deadline_before_start_date_fails(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', 'Reversed', 'Desc', now()->addDays(9)->format('Y-m-d H:i:s'), now()->addDays(0)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             'harus sama dengan atau setelah tanggal mulai',
             collect(session('import_errors'))->first()['reason'],
@@ -253,16 +253,16 @@ class ImportTest extends TestCase
 
     public function test_invalid_status_fails(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', 'Bad Status', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'completed'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             'tidak valid',
             collect(session('import_errors'))->first()['reason'],
@@ -271,16 +271,16 @@ class ImportTest extends TestCase
 
     public function test_status_late_is_rejected(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', 'Late Status', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'late'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             '"late"/"Terlambat" tidak diperbolehkan',
             collect(session('import_errors'))->first()['reason'],
@@ -289,16 +289,16 @@ class ImportTest extends TestCase
 
     public function test_empty_status_defaults_to_progress(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', 'Default Status', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), ''],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'task' => 'Default Status',
             'status' => TaskStatus::Progress->value,
         ]);
@@ -306,7 +306,7 @@ class ImportTest extends TestCase
 
     public function test_duplicate_rows_create_separate_tasks(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
@@ -314,26 +314,26 @@ class ImportTest extends TestCase
             ['andi@example.com', 'Duplicate', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
         // Duplikat diperbolehkan dan dianggap dua task baru.
-        $this->assertDatabaseCount('trainee_tasks', 2);
+        $this->assertDatabaseCount('metasks', 2);
         $this->assertSame(2, session('imported_count'));
     }
 
     public function test_import_requires_file(): void
     {
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->post(route('admin.tasks.import'), [])
+            ->from(route('admin.metasks.index'))
+            ->post(route('admin.metasks.import'), [])
             ->assertSessionHasErrors('file');
     }
 
     public function test_import_rejects_non_excel_file(): void
     {
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->post(route('admin.tasks.import'), [
+            ->from(route('admin.metasks.index'))
+            ->post(route('admin.metasks.import'), [
                 'file' => UploadedFile::fake()->create('notes.txt', 10),
             ])
             ->assertSessionHasErrors('file');
@@ -342,73 +342,73 @@ class ImportTest extends TestCase
     public function test_import_rejects_file_over_10mb(): void
     {
         // Dimensi file di-set Explicitly agar melewati batas 10 MB.
-        $file = UploadedFile::fake()->create('tasks.xlsx', 10241, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = UploadedFile::fake()->create('metasks.xlsx', 10241, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->post(route('admin.tasks.import'), ['file' => $file])
+            ->from(route('admin.metasks.index'))
+            ->post(route('admin.metasks.import'), ['file' => $file])
             ->assertSessionHasErrors('file');
     }
 
-    public function test_trainee_imports_own_tasks_without_email_column(): void
+    public function test_metask_imports_own_tasks_without_email_column(): void
     {
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
-            $this->traineeHeader(),
+            $this->metaskHeader(),
             ['Task Sendiri', 'Desc', now()->addDay()->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsTrainee($trainee)
-            ->post(route('tasks.import'), ['file' => $file]);
+        $response = $this->authAsMeTask($metask)
+            ->post(route('metasks.import'), ['file' => $file]);
 
         $response->assertSessionHas('imported_count', 1);
         $response->assertSessionHas('import_errors', []);
         $response->assertSessionHas('status');
 
-        $this->assertDatabaseHas('trainee_tasks', [
-            'trainee_id' => $trainee->id,
+        $this->assertDatabaseHas('metasks', [
+            'metask_id' => $metask->id,
             'task' => 'Task Sendiri',
         ]);
     }
 
-    public function test_trainee_import_rejects_filled_email_column(): void
+    public function test_metask_import_rejects_filled_email_column(): void
     {
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['andi@example.com', 'Task Dengan Email', 'Desc', now()->addDay()->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsTrainee($trainee)
-            ->post(route('tasks.import'), ['file' => $file]);
+        $response = $this->authAsMeTask($metask)
+            ->post(route('metasks.import'), ['file' => $file]);
 
         $response->assertSessionHas('imported_count', 0);
         $response->assertSessionHas('import_failed');
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
 
         $errors = collect(session('import_errors'));
         $this->assertSame(2, $errors->first()['row']);
         $this->assertStringContainsString('tidak boleh mengisi email', $errors->first()['reason']);
     }
 
-    public function test_trainee_import_rejects_other_user_email(): void
+    public function test_metask_import_rejects_other_user_email(): void
     {
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
-        $other = $this->trainee(['email' => 'budi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
+        $other = $this->metask(['email' => 'budi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             [$other->email, 'Task Untuk Budi', 'Desc', now()->addDay()->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsTrainee($trainee)
-            ->post(route('tasks.import'), ['file' => $file]);
+        $response = $this->authAsMeTask($metask)
+            ->post(route('metasks.import'), ['file' => $file]);
 
         $response->assertSessionHas('imported_count', 0);
         $response->assertSessionHas('import_failed');
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
 
         $this->assertStringContainsString(
             'tidak boleh mengisi email',
@@ -416,57 +416,57 @@ class ImportTest extends TestCase
         );
     }
 
-    public function test_trainee_import_accepts_empty_email_column(): void
+    public function test_metask_import_accepts_empty_email_column(): void
     {
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
             ['', 'Email Kosong', 'Desc', now()->addDay()->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsTrainee($trainee)
-            ->post(route('tasks.import'), ['file' => $file]);
+        $response = $this->authAsMeTask($metask)
+            ->post(route('metasks.import'), ['file' => $file]);
 
         $response->assertSessionHas('imported_count', 1);
-        $this->assertDatabaseHas('trainee_tasks', [
-            'trainee_id' => $trainee->id,
+        $this->assertDatabaseHas('metasks', [
+            'metask_id' => $metask->id,
             'task' => 'Email Kosong',
         ]);
     }
 
-    public function test_trainee_import_accepts_legacy_file_with_name_column(): void
+    public function test_metask_import_accepts_legacy_file_with_name_column(): void
     {
-        $trainee = $this->trainee(['email' => 'andi@example.com', 'name' => 'Andi']);
+        $metask = $this->metask(['email' => 'andi@example.com', 'name' => 'Andi']);
 
-        // File ekspor lama hanya punya kolom nama, bukan Email Trainee.
-        // Untuk trainee kolom itu diabaikan dan task tetap milik sendiri.
+        // File ekspor lama hanya punya kolom nama, bukan Email MeTask.
+        // Untuk metask kolom itu diabaikan dan task tetap milik sendiri.
         $file = $this->makeXlsx([
-            ['Trainee', 'Tugas', 'Deskripsi', 'Tanggal Mulai', 'Tanggal Deadline', 'Status'],
+            ['MeTask', 'Tugas', 'Deskripsi', 'Tanggal Mulai', 'Tanggal Deadline', 'Status'],
             ['Andi', 'File Lama', 'Desc', now()->addDay()->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $response = $this->authAsTrainee($trainee)
-            ->post(route('tasks.import'), ['file' => $file]);
+        $response = $this->authAsMeTask($metask)
+            ->post(route('metasks.import'), ['file' => $file]);
 
         $response->assertSessionHas('imported_count', 1);
-        $this->assertDatabaseHas('trainee_tasks', [
-            'trainee_id' => $trainee->id,
+        $this->assertDatabaseHas('metasks', [
+            'metask_id' => $metask->id,
             'task' => 'File Lama',
         ]);
     }
 
-    public function test_trainee_cannot_use_admin_import_route(): void
+    public function test_metask_cannot_use_admin_import_route(): void
     {
-        $this->authAsTrainee()
-            ->post(route('admin.tasks.import'))
+        $this->authAsMeTask()
+            ->post(route('admin.metasks.import'))
             ->assertForbidden();
     }
 
-    public function test_import_creates_tasks_for_correct_trainee(): void
+    public function test_import_creates_tasks_for_correct_metask(): void
     {
-        $andi = $this->trainee(['email' => 'andi@example.com']);
-        $budi = $this->trainee(['email' => 'budi@example.com']);
+        $andi = $this->metask(['email' => 'andi@example.com']);
+        $budi = $this->metask(['email' => 'budi@example.com']);
 
         $file = $this->makeXlsx([
             $this->header(),
@@ -474,21 +474,21 @@ class ImportTest extends TestCase
             ['budi@example.com', 'For Budi', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'],
         ]);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), ['file' => $file]);
+        $this->authAsAdmin()->post(route('admin.metasks.import'), ['file' => $file]);
 
-        $this->assertSame($andi->id, TraineeTask::where('task', 'For Andi')->first()->trainee_id);
-        $this->assertSame($budi->id, TraineeTask::where('task', 'For Budi')->first()->trainee_id);
+        $this->assertSame($andi->id, MeTask::where('task', 'For Andi')->first()->metask_id);
+        $this->assertSame($budi->id, MeTask::where('task', 'For Budi')->first()->metask_id);
     }
 
     public function test_import_class_reports_errors_and_count(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $import = new TasksImport($this->admin());
 
         $import->collection(collect([
             (object) [
-                'trainee_email' => 'andi@example.com',
+                'metask_email' => 'andi@example.com',
                 'task' => 'Valid',
                 'description' => 'desc',
                 'start_date' => now()->addDays(0)->format('Y-m-d H:i:s'),
@@ -496,7 +496,7 @@ class ImportTest extends TestCase
                 'status' => 'progress',
             ],
             (object) [
-                'trainee_email' => 'missing@example.com',
+                'metask_email' => 'missing@example.com',
                 'task' => 'Invalid',
                 'description' => 'desc',
                 'start_date' => now()->addDays(0)->format('Y-m-d H:i:s'),
@@ -514,25 +514,25 @@ class ImportTest extends TestCase
     {
         // File hasil ekspor memakai header Bahasa Indonesia; impor harus
         // menerimanya kembali agar round-trip berjalan.
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
 
         $path = tempnam(sys_get_temp_dir(), 'import-id-').'.xlsx';
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
-            'Email Trainee', 'Tugas', 'Deskripsi', 'Tanggal Mulai', 'Tanggal Deadline', 'Status',
+            'Email MeTask', 'Tugas', 'Deskripsi', 'Tanggal Mulai', 'Tanggal Deadline', 'Status',
         ], null, 'A1');
         $sheet->fromArray([
             'andi@example.com', 'Tugas Berbahasa', 'Deskripsi', now()->addDay()->format('d/m/Y H:i'), now()->addDays(4)->format('d/m/Y H:i'), 'Selesai',
         ], null, 'A2');
         (new Xlsx($spreadsheet))->save($path);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), [
-            'file' => new UploadedFile($path, 'tasks.xlsx', null, null, true),
+        $this->authAsAdmin()->post(route('admin.metasks.import'), [
+            'file' => new UploadedFile($path, 'metasks.xlsx', null, null, true),
         ]);
 
-        $this->assertDatabaseHas('trainee_tasks', [
-            'trainee_id' => $trainee->id,
+        $this->assertDatabaseHas('metasks', [
+            'metask_id' => $metask->id,
             'task' => 'Tugas Berbahasa',
             'status' => 'done',
         ]);
@@ -543,48 +543,48 @@ class ImportTest extends TestCase
     public function test_import_still_accepts_technical_english_headers(): void
     {
         // Header teknis lama harus tetap bisa dipakai.
-        $trainee = $this->trainee(['email' => 'andi@example.com']);
+        $metask = $this->metask(['email' => 'andi@example.com']);
 
         $path = tempnam(sys_get_temp_dir(), 'import-en-').'.xlsx';
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
-            'trainee_email', 'task', 'description', 'start_date', 'deadline', 'status',
+            'metask_email', 'task', 'description', 'start_date', 'deadline', 'status',
         ], null, 'A1');
         $sheet->fromArray([
             'andi@example.com', 'Technical Header', 'Desc', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress',
         ], null, 'A2');
         (new Xlsx($spreadsheet))->save($path);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), [
-            'file' => new UploadedFile($path, 'tasks.xlsx', null, null, true),
+        $this->authAsAdmin()->post(route('admin.metasks.import'), [
+            'file' => new UploadedFile($path, 'metasks.xlsx', null, null, true),
         ]);
 
-        $this->assertDatabaseHas('trainee_tasks', ['task' => 'Technical Header']);
+        $this->assertDatabaseHas('metasks', ['task' => 'Technical Header']);
 
         @unlink($path);
     }
 
     public function test_import_rejects_indonesian_late_label(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = tempnam(sys_get_temp_dir(), 'import-late-').'.xlsx';
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
-            'Email Trainee', 'Tugas', 'Deskripsi', 'Tanggal Mulai', 'Tanggal Deadline', 'Status',
+            'Email MeTask', 'Tugas', 'Deskripsi', 'Tanggal Mulai', 'Tanggal Deadline', 'Status',
         ], null, 'A1');
         $sheet->fromArray([
             'andi@example.com', 'Terlambat', 'Desc', now()->addDay()->format('d/m/Y H:i'), now()->addDays(4)->format('d/m/Y H:i'), 'Terlambat',
         ], null, 'A2');
         (new Xlsx($spreadsheet))->save($path);
 
-        $this->authAsAdmin()->post(route('admin.tasks.import'), [
-            'file' => new UploadedFile($path, 'tasks.xlsx', null, null, true),
+        $this->authAsAdmin()->post(route('admin.metasks.import'), [
+            'file' => new UploadedFile($path, 'metasks.xlsx', null, null, true),
         ]);
 
-        $this->assertDatabaseCount('trainee_tasks', 0);
+        $this->assertDatabaseCount('metasks', 0);
         $this->assertStringContainsString(
             'tidak diperbolehkan',
             collect(session('import_errors'))->first()['reason']
@@ -607,12 +607,12 @@ class ImportTest extends TestCase
      */
     public function test_php_upload_error_becomes_readable_message_not_500(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = tempnam(sys_get_temp_dir(), 'import-big-').'.xlsx';
         (new Xlsx(new Spreadsheet))->save($path);
 
-        $response = $this->authAsAdmin()->post(route('admin.tasks.import'), [
+        $response = $this->authAsAdmin()->post(route('admin.metasks.import'), [
             // testMode = true: file benar-benar ada, tetapi kode errornya
             // disimulasikan sebagai UPLOAD_ERR_INI_SIZE.
             'file' => new UploadedFile($path, 'besar.xlsx', null, UPLOAD_ERR_INI_SIZE, true),
@@ -639,7 +639,7 @@ class ImportTest extends TestCase
      */
     public function test_post_max_size_overflow_redirects_with_clear_message(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = tempnam(sys_get_temp_dir(), 'import-post-').'.xlsx';
         (new Xlsx(new Spreadsheet))->save($path);
@@ -648,7 +648,7 @@ class ImportTest extends TestCase
 
         $response = $this->authAsAdmin()->withServerVariables([
             'CONTENT_LENGTH' => (string) ($postLimit > 0 ? $postLimit + 1048576 : 999999999),
-        ])->post(route('admin.tasks.import'), [
+        ])->post(route('admin.metasks.import'), [
             'file' => new UploadedFile($path, 'besar.xlsx', null, null, true),
         ]);
 

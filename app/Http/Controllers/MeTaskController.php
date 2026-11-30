@@ -5,15 +5,15 @@ namespace App\Http\Controllers;
 use App\Enums\TaskStatus;
 use App\Exports\TasksExport;
 use App\Exports\TaskTemplateExport;
-use App\Http\Requests\BulkDeleteRequest;
-use App\Http\Requests\ExportTasksRequest;
-use App\Http\Requests\ImportTasksRequest;
-use App\Http\Requests\RestoreTaskRequest;
-use App\Http\Requests\StoreTaskRequest;
-use App\Http\Requests\UpdateStatusRequest;
-use App\Http\Requests\UpdateTaskRequest;
+use App\Http\Requests\BulkDeleteMeTasksRequest;
+use App\Http\Requests\ExportMeTasksRequest;
+use App\Http\Requests\ImportMeTasksRequest;
+use App\Http\Requests\RestoreMeTaskRequest;
+use App\Http\Requests\StoreMeTaskRequest;
+use App\Http\Requests\UpdateMeTaskRequest;
+use App\Http\Requests\UpdateMeTaskStatusRequest;
 use App\Imports\TasksImport;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 
-class TraineeTaskController extends Controller
+class MeTaskController extends Controller
 {
     /**
      * Halaman daftar task. Query yang sama dipakai oleh export agar hasil
@@ -32,21 +32,25 @@ class TraineeTaskController extends Controller
     public function index(Request $request): View
     {
         $status = $this->validateStatusFilter($request);
+        $department = $this->validateDepartmentFilter($request);
 
         $base = fn () => $this->visibleTasks($request->user());
-        $scoped = fn () => $base()->statusIs($status);
+        $scoped = fn () => $base()->statusIs($status)->departmentIs($department);
 
         $overdueIds = $scoped()->awaitingScheduler()->pluck('id')->all();
 
-        $tasks = $scoped()
+        $metasks = $scoped()
             ->byWorkPriority()
             ->latest()
             ->paginate(25)
             ->withQueryString();
 
-        return view('tasks.index', [
-            'tasks' => $tasks,
+        return view('metasks.index', [
+            'metasks' => $metasks,
             'status' => $status,
+            'department' => $department,
+            'departments' => $this->availableDepartments(),
+            'isAdmin' => $this->isAdmin(),
             // `lateCount` = sudah ditandai scheduler (global, bukan terfilter).
             // `pendingLateCount` = seluruh progress yang lewat deadline
             //   (isi kelompok 4, sumber hitungan mundur).
@@ -83,14 +87,14 @@ class TraineeTaskController extends Controller
     {
         abort_unless($this->isAdmin(), 403);
 
-        $tasks = TraineeTask::query()
+        $metasks = MeTask::query()
             ->trashed()
-            ->with(['trainee:id,name', 'deletedBy:id,name'])
+            ->with(['metask:id,name', 'deletedBy:id,name'])
             ->latest('deleted_at')
             ->paginate(25);
 
-        return view('tasks.trash', [
-            'tasks' => $tasks,
+        return view('metasks.trash', [
+            'metasks' => $metasks,
             'archiveGraceDays' => $this->archiveGraceDays(),
             // Tanpa polling di halaman ini: yang dibutuhkan hanya acuan
             // waktu server untuk menghitung "terlambat 2 hari 3 jam".
@@ -105,9 +109,9 @@ class TraineeTaskController extends Controller
     {
         abort_unless($this->isAdmin(), 403);
 
-        $model = TraineeTask::query()->trashed()->findOrFail($task);
+        $model = MeTask::query()->trashed()->findOrFail($task);
 
-        return view('tasks.restore', [
+        return view('metasks.restore', [
             'task' => $model,
             // Tanggal usul sengaja di masa depan supaya form langsung valid.
             // Deadline lama tidak dipakai karena nilainya sudah lewat.
@@ -121,34 +125,34 @@ class TraineeTaskController extends Controller
     /**
      * Pulihkan task yang sudah soft-delete, dengan tanggal baru.
      */
-    public function restore(RestoreTaskRequest $request, string $task): RedirectResponse
+    public function restore(RestoreMeTaskRequest $request, string $task): RedirectResponse
     {
         abort_unless($this->isAdmin(), 403);
 
-        TraineeTask::query()
+        MeTask::query()
             ->trashed()
             ->findOrFail($task)
             ->restoreWithDates($request->taskDates());
 
         return redirect()
-            ->route('admin.tasks.index')
+            ->route('admin.metasks.index')
             ->with('status', 'Tugas berhasil dipulihkan.');
     }
 
     public function create(): View
     {
-        return view('tasks.create', [
-            'trainees' => $this->assignableTrainees(),
-            'task' => new TraineeTask,
+        return view('metasks.create', [
+            'metasks' => $this->assignableMetasks(),
+            'task' => new MeTask,
         ]);
     }
 
-    public function store(StoreTaskRequest $request): RedirectResponse
+    public function store(StoreMeTaskRequest $request): RedirectResponse
     {
-        TraineeTask::create($request->taskAttributes());
+        MeTask::create($request->taskAttributes());
 
         return redirect()
-            ->route($this->routePrefix().'tasks.index')
+            ->route($this->routePrefix().'metasks.index')
             ->with('status', 'Tugas berhasil dibuat.');
     }
 
@@ -158,13 +162,13 @@ class TraineeTaskController extends Controller
 
         $this->authorizeEdit($task);
 
-        return view('tasks.edit', [
+        return view('metasks.edit', [
             'task' => $task,
-            'trainees' => $this->assignableTrainees(),
+            'metasks' => $this->assignableMetasks(),
         ]);
     }
 
-    public function update(UpdateTaskRequest $request, string $task): RedirectResponse
+    public function update(UpdateMeTaskRequest $request, string $task): RedirectResponse
     {
         $task = $this->findVisibleTask($task);
 
@@ -179,18 +183,18 @@ class TraineeTaskController extends Controller
         $task->reconcileDerivedStatus();
 
         return redirect()
-            ->route($this->routePrefix().'tasks.index')
+            ->route($this->routePrefix().'metasks.index')
             ->with('status', 'Tugas berhasil diperbarui.');
     }
 
     /**
-     * Menolak edit dari trainee atas task yang sudah final.
+     * Menolak edit dari metask atas task yang sudah final.
      *
      * Disembunyikan juga di UI (tombol Edit tidak dirender), tapi disembunyikan
      * bukan pengaman - aturan ini yang benar-benar menolak. Pesannya diambil
      * dari model supaya sebab dan tampilan selalu sama.
      */
-    protected function authorizeEdit(TraineeTask $task): void
+    protected function authorizeEdit(MeTask $task): void
     {
         // Non-null karena rute ini berada di balik middleware `auth`.
         /** @var User $user */
@@ -206,7 +210,7 @@ class TraineeTaskController extends Controller
     /**
      * Inline status update. Status `late` ditolak oleh form request.
      */
-    public function status(UpdateStatusRequest $request, string $task): RedirectResponse
+    public function status(UpdateMeTaskStatusRequest $request, string $task): RedirectResponse
     {
         $task = $this->findVisibleTask($task);
 
@@ -230,30 +234,30 @@ class TraineeTaskController extends Controller
         $model->delete();
 
         return redirect()
-            ->route('admin.tasks.index')
+            ->route('admin.metasks.index')
             ->with('status', 'Tugas berhasil dihapus.');
     }
 
     /**
      * Bulk delete (soft delete) — hanya admin.
      */
-    public function bulkDelete(BulkDeleteRequest $request): RedirectResponse
+    public function bulkDelete(BulkDeleteMeTasksRequest $request): RedirectResponse
     {
         abort_unless($this->isAdmin(), 403);
 
         $ids = array_values(array_unique($request->validated('ids')));
 
-        $deleted = TraineeTask::visibleTo($request->user())
+        $deleted = MeTask::visibleTo($request->user())
             ->whereKey($ids)
             ->get()
-            ->each(function (TraineeTask $task) use ($request): void {
+            ->each(function (MeTask $task) use ($request): void {
                 $task->forceFill(['deleted_by' => $request->user()->getAuthIdentifier()])->save();
                 $task->delete();
             })
             ->count();
 
         return redirect()
-            ->route('admin.tasks.index')
+            ->route('admin.metasks.index')
             ->with('status', $deleted.' tugas berhasil dihapus.');
     }
 
@@ -264,20 +268,21 @@ class TraineeTaskController extends Controller
      * - Bila ada baris dicentang, hanya baris itu yang diekspor.
      * - Bila tidak ada, seluruh hasil filter aktif yang diekspor.
      *
-     * `ids` selalu diinterseksi dengan `visibleTo()`, sehingga trainee yang
-     * mengirim UUID milik trainee lain hanya mendapatkan tasknya sendiri.
+     * `ids` selalu diinterseksi dengan `visibleTo()`, sehingga metask yang
+     * mengirim UUID milik metask lain hanya mendapatkan tasknya sendiri.
      */
-    public function export(ExportTasksRequest $request)
+    public function export(ExportMeTasksRequest $request)
     {
         $selectedIds = $request->selectedIds();
         $status = $this->validateStatusFilter($request);
+        $department = $this->validateDepartmentFilter($request);
 
         $isSelected = $selectedIds !== [];
 
-        $filename = 'meeldata-tasks'.($isSelected ? '-selected' : '').'-'.now()->format('Y-m-d-His').'.xlsx';
+        $filename = 'medata-metasks'.($isSelected ? '-selected' : '').'-'.now()->format('Y-m-d-His').'.xlsx';
 
         return Excel::download(
-            new TasksExport($this->exportQuery($request->user(), $selectedIds, $status)),
+            new TasksExport($this->exportQuery($request->user(), $selectedIds, $status, $department)),
             $filename
         );
     }
@@ -288,14 +293,14 @@ class TraineeTaskController extends Controller
      *
      * @param  array<int, string>  $selectedIds
      */
-    public function exportQuery(?object $actor, array $selectedIds = [], ?string $status = null): Builder
+    public function exportQuery(?object $actor, array $selectedIds = [], ?string $status = null, ?string $department = null): Builder
     {
         $query = $this->visibleTasks($actor);
 
         // Selected menang: bila ada id dipilih, filter status diabaikan.
         $query = $selectedIds !== []
             ? $query->whereKey($selectedIds)
-            : $query->statusIs($status);
+            : $query->statusIs($status)->departmentIs($department);
 
         // Urutan sama dengan halaman list agar isi file mencerminkan layar.
         return $query->byWorkPriority();
@@ -304,11 +309,11 @@ class TraineeTaskController extends Controller
     /**
      * Import Excel (partial success). Row invalid dilaporkan per nomor baris.
      *
-     * Admin wajib mengisi email trainee; trainee selalu mengimpor untuk
+     * Admin wajib mengisi email MeTask; metask selalu mengimpor untuk
      * akunnya sendiri. Aturan ini ditentukan dari aktor yang login, bukan
      * dari isi file.
      */
-    public function import(ImportTasksRequest $request): RedirectResponse
+    public function import(ImportMeTasksRequest $request): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
@@ -353,33 +358,33 @@ class TraineeTaskController extends Controller
     {
         return Excel::download(
             new TaskTemplateExport(User::isAdminActor($request->user())),
-            'meeldata-task-import-template.xlsx'
+            'medata-metask-import-template.xlsx'
         );
     }
 
     /**
-     * Daftar trainee yang dapat dipilih admin. Akun admin sengaja tidak
+     * Daftar metask yang dapat dipilih admin. Akun admin sengaja tidak
      * ditampilkan walaupun berada pada tabel yang sama.
      */
-    protected function assignableTrainees(): ?Collection
+    protected function assignableMetasks(): ?Collection
     {
         if (! $this->isAdmin()) {
             return null;
         }
 
         return User::query()
-            ->where('role', User::ROLE_TRAINEE)
+            ->where('role', User::ROLE_METASK)
             ->orderBy('name')
             ->get(['id', 'name']);
     }
 
     /**
-     * Base query untuk list & export. Admin melihat semua, trainee
+     * Base query untuk list & export. Admin melihat semua, metask
      * hanya task miliknya sendiri (server-side data isolation).
      */
     protected function visibleTasks(?object $actor): Builder
     {
-        return TraineeTask::query()->visibleTo($actor);
+        return MeTask::query()->visibleTo($actor);
     }
 
     /**
@@ -387,7 +392,7 @@ class TraineeTaskController extends Controller
      * menghasilkan 403; task yang tidak ada atau sudah soft-deleted
      * menghasilkan 404.
      */
-    protected function findVisibleTask(string $uuid): TraineeTask
+    protected function findVisibleTask(string $uuid): MeTask
     {
         $task = $this->visibleTasks(Auth::user())->whereKey($uuid)->first();
 
@@ -405,6 +410,45 @@ class TraineeTaskController extends Controller
         $status = $request->query('status');
 
         return in_array($status, TaskStatus::values(), true) ? $status : null;
+    }
+
+    /**
+     * Filter departemen hanya untuk admin. Nilai asing dibuang supaya tidak
+     * bisa dipakai untuk menyondak query.
+     */
+    protected function validateDepartmentFilter(Request $request): ?string
+    {
+        if (! $this->isAdmin()) {
+            return null;
+        }
+
+        $department = trim((string) $request->query('department', ''));
+
+        if ($department === '' || mb_strlen($department) > 100) {
+            return null;
+        }
+
+        return in_array($department, $this->availableDepartments(), true) ? $department : null;
+    }
+
+    /**
+     * Daftar departemen yang benar-benar ada, dipakai oleh dropdown filter.
+     *
+     * @return list<string>
+     */
+    protected function availableDepartments(): array
+    {
+        if (! $this->isAdmin()) {
+            return [];
+        }
+
+        return User::query()
+            ->whereNotNull('department')
+            ->where('department', '!=', '')
+            ->distinct()
+            ->orderBy('department')
+            ->pluck('department')
+            ->all();
     }
 
     protected function isAdmin(): bool
@@ -426,7 +470,7 @@ class TraineeTaskController extends Controller
      * Semua status selalu dikembalikan (termasuk yang nol) supaya urutannya
      * stabil dan tidak bergantung pada data.
      *
-     * @param  Builder<TraineeTask>  $query
+     * @param  Builder<MeTask>  $query
      * @return array<string, int>
      */
     protected function statusCounts(Builder $query): array
@@ -450,7 +494,7 @@ class TraineeTaskController extends Controller
      */
     protected function archiveGraceDays(): int
     {
-        return max(0, (int) config('meeldata.late_archive_grace_days', 7));
+        return max(0, (int) config('medata.late_archive_grace_days', 3));
     }
 
     /**

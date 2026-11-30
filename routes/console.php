@@ -18,11 +18,11 @@ Schedule::command('tasks:mark-late')->everyMinute();
 /*
 | Auto-arsip task yang sudah terlambat, agar daftar aktif tidak dipenuhi
 | task basi. Dijalankan sekali sehari; masa tenggang diatur lewat
-| config('meeldata.late_archive_grace_days') / LATE_ARCHIVE_GRACE_DAYS.
+| config('medata.late_archive_grace_days') / LATE_ARCHIVE_GRACE_DAYS.
 |
 | Bergantung pada cron yang sama: bila cron mati, `tasks:mark-late` juga
 | tidak berjalan dan tidak ada task yang menjadi `late`.
 */
 Schedule::command('tasks:archive-late')
-    ->dailyAt(config('meeldata.late_archive_at', '00:05'))
+    ->dailyAt(config('medata.late_archive_at', '00:05'))
     ->withoutOverlapping();

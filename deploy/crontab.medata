@@ -1,0 +1,18 @@
+# MeData - penjadwal Laravel
+#
+# Cara memasang:
+#     crontab deploy/crontab.medata
+#
+# Cara melepas:
+#     crontab -e      # hapus baris di bawah, lalu simpan
+#
+# Isi file ini hanya SATU baris. Jadwal apa yang dijalankan
+# didefinisikan di dalam proyek (routes/console.php):
+#     * * * * *  tasks:mark-late     -> tandai tugas lewat deadline jadi `late`
+#     5 0 * * *  tasks:archive-late  -> soft-delete tugas `late` setelah grace 3 hari
+#
+# Sesuaikan /opt/lampp/htdocs/MEeLData bila direktori proyek dipindah.
+# Keluaran dicatat di storage/logs/scheduler.log, bukan dibuang ke /dev/null.
+# Gunakan PHP 8.3+ (di mesin ini: /usr/bin/php).
+
+* * * * * cd /opt/lampp/htdocs/MEeLData && /usr/bin/php artisan schedule:run >> /opt/lampp/htdocs/MEeLData/storage/logs/scheduler.log 2>&1

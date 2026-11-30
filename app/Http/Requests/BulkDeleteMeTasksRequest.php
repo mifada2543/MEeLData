@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Validasi bulk delete (admin). Minimal satu task harus dipilih.
  */
-class BulkDeleteRequest extends FormRequest
+class BulkDeleteMeTasksRequest extends FormRequest
 {
     public function authorize(): bool
     {

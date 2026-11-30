@@ -13,13 +13,17 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => env('ADMIN_EMAIL', 'admin@meel.test')],
+        $admin = User::updateOrCreate(
+            ['email' => env('ADMIN_EMAIL', 'admin@medata.test')],
             [
                 'name' => env('ADMIN_NAME', 'Program Admin'),
                 'password' => env('ADMIN_PASSWORD', 'admin123'),
                 'role' => User::ROLE_ADMIN,
             ],
         );
+
+        // `role` tidak masuk $fillable User supaya registrasi publik tidak
+        // bisa menjadikan akun admin. Seeder ini memang sengaja memaksanya.
+        $admin->forceFill(['role' => User::ROLE_ADMIN])->save();
     }
 }

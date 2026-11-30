@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Rules\NotBeforeNow;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -13,7 +13,7 @@ use Throwable;
 /**
  * Validasi update task.
  *
- * `trainee_id` tidak pernah diterima di sini: ownership tidak dapat
+ * `metask_id` tidak pernah diterima di sini: ownership tidak dapat
  * diubah dari form mana pun (termasuk oleh admin).
  *
  * Aturan tanggal sengaja lebih longgar daripada create: nilai lama yang
@@ -23,11 +23,11 @@ use Throwable;
  * hanya untuk memperbaiki deskripsi.
  *
  * Task `late` punya aturan tambahan: hanya `deadline` yang boleh diubah
- * (lihat `TraineeTask::hasLockedEditFields()`). Field yang terkunci di-force
+ * (lihat `MeTask::hasLockedEditFields()`). Field yang terkunci di-force
  * ulang ke nilai tersimpan di `prepareForValidation()`, jadi request buatan
  * tidak bisa membranesihnya - atribut HTML `readonly` bukan pengaman.
  */
-class UpdateTaskRequest extends FormRequest
+class UpdateMeTaskRequest extends FormRequest
 {
     /**
      * Field yang bebas diubah pada task `late`.
@@ -126,23 +126,23 @@ class UpdateTaskRequest extends FormRequest
     /**
      * Task yang sedang diedit, atau `null` bila tidak ditemukan/tidak terlihat.
      *
-     * Route `tasks/{task}` mengirim UUID sebagai string, BUKAN objek model,
+     * Route `metasks/{task}` mengirim UUID sebagai string, BUKAN objek model,
      * jadi model harus dicari ulang di sini.
      *
      * Dicari dengan scope `visibleTo` supaya pesan validasi tidak
-     * membocorkan keberadaan task milik trainee lain. Kalau tidak ditemukan,
+     * membocorkan keberadaan task milik metask lain. Kalau tidak ditemukan,
      * aturan dibuat lebih ketat dan controller tetap mengembalikan 403/404.
      */
-    protected function currentTask(): ?TraineeTask
+    protected function currentTask(): ?MeTask
     {
         $task = $this->route('task');
 
-        if ($task instanceof TraineeTask) {
+        if ($task instanceof MeTask) {
             return $task;
         }
 
         if (is_string($task) && $task !== '') {
-            return TraineeTask::query()
+            return MeTask::query()
                 ->visibleTo($this->user())
                 ->find($task);
         }
@@ -158,7 +158,7 @@ class UpdateTaskRequest extends FormRequest
      * task yang tersimpan `11:24:35` akan dianggap "berubah" (menjadi
      * `11:24`) lalu ditolak padahal admin tidak menyentuh field-nya.
      */
-    protected function dateChanged(?TraineeTask $current, string $field): bool
+    protected function dateChanged(?MeTask $current, string $field): bool
     {
         // Tanpa task yang tersimpan (create) aturan lampau selalu berlaku.
         if ($current === null) {

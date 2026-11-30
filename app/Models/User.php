@@ -12,9 +12,9 @@ use Illuminate\Notifications\Notifiable;
 /**
  * Akun aplikasi.
  *
- * Trainee dan admin memakai tabel yang sama; keduanya dibedakan oleh
+ * MeTask dan admin memakai tabel yang sama; keduanya dibedakan oleh
  * kolom `role`. Kolom ini TIDAK dapat di-mass-assignment sehingga
- * registrasi publik selalu menghasilkan role `trainee`.
+ * registrasi publik selalu menghasilkan role `metask`.
  */
 class User extends Authenticatable
 {
@@ -23,7 +23,7 @@ class User extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
 
-    public const ROLE_TRAINEE = 'trainee';
+    public const ROLE_METASK = 'metask';
 
     /**
      * @var list<string>
@@ -32,6 +32,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'department',
     ];
 
     /**
@@ -55,11 +56,11 @@ class User extends Authenticatable
     }
 
     /**
-     * @return HasMany<TraineeTask, $this>
+     * @return HasMany<MeTask, $this>
      */
-    public function tasks(): HasMany
+    public function metasks(): HasMany
     {
-        return $this->hasMany(TraineeTask::class, 'trainee_id');
+        return $this->hasMany(MeTask::class, 'metask_id');
     }
 
     public function isAdmin(): bool
@@ -67,7 +68,7 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
-    public function isTrainee(): bool
+    public function isMetask(): bool
     {
         return ! $this->isAdmin();
     }

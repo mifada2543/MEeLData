@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Console\Command;
 
 /**
@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  * agar daftar aktif tidak dipenuhi task basi.
  *
  * Masa tenggang diukur dari `deadline`, bukan dari kapan task ditandai
- * `late`, dan dapat diatur lewat `config('meeldata.late_archive_grace_days')`
+ * `late`, dan dapat diatur lewat `config('medata.late_archive_grace_days')`
  * atau variabel `LATE_ARCHIVE_GRACE_DAYS`.
  *
  * Idempotent: `SoftDeletes` secara default mengecualikan task yang sudah
@@ -23,21 +23,21 @@ class ArchiveLateTasks extends Command
 {
     protected $signature = 'tasks:archive-late';
 
-    protected $description = 'Soft-delete late tasks that passed the archive grace period';
+    protected $description = 'Soft-delete late metasks that passed the archive grace period';
 
     public function handle(): int
     {
-        $grace = max(0, (int) config('meeldata.late_archive_grace_days', 7));
+        $grace = max(0, (int) config('medata.late_archive_grace_days', 3));
         $cutoff = now()->subDays($grace);
 
         $archived = 0;
 
-        TraineeTask::query()
+        MeTask::query()
             ->statusLate()
             ->where('deadline', '<', $cutoff)
-            ->eachById(function (TraineeTask $task) use (&$archived): void {
+            ->eachById(function (MeTask $task) use (&$archived): void {
                 // `deleted_by` dibiarkan null: task dihapus oleh sistem,
-                // bukan oleh admin atau trainee.
+                // bukan oleh admin atau metask.
                 $task->delete();
                 $archived++;
             });

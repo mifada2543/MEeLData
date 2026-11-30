@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -24,7 +24,7 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'start_date' => now()->subDays(4)->format('Y-m-d H:i:s'),
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
@@ -32,7 +32,7 @@ class SchedulerTest extends TestCase
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
@@ -42,14 +42,14 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Done,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Done->value,
         ]);
@@ -59,14 +59,14 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Canceled,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Canceled->value,
         ]);
@@ -76,7 +76,7 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'start_date' => now()->subDays(5)->format('Y-m-d H:i:s'),
             'deadline' => now()->addDay()->format('Y-m-d H:i:s'),
@@ -84,7 +84,7 @@ class SchedulerTest extends TestCase
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Progress->value,
         ]);
@@ -94,7 +94,7 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
@@ -105,7 +105,7 @@ class SchedulerTest extends TestCase
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
         // Idempotent: updated_at tidak berubah karena tidak ada update.
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
@@ -117,7 +117,7 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
@@ -128,7 +128,7 @@ class SchedulerTest extends TestCase
 
         $this->assertSame(
             TaskStatus::Late,
-            TraineeTask::find($task->id)->status,
+            MeTask::find($task->id)->status,
         );
     }
 
@@ -136,7 +136,7 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
@@ -144,7 +144,7 @@ class SchedulerTest extends TestCase
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertSoftDeleted('trainee_tasks', [
+        $this->assertSoftDeleted('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Progress->value,
         ]);
@@ -154,14 +154,14 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
 
         // Admin mengembalikan status late -> progress secara manual.
         $task->update(['status' => TaskStatus::Progress->value]);
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Progress->value,
         ]);
@@ -169,7 +169,7 @@ class SchedulerTest extends TestCase
         // Scheduler berikutnya akan menandainya late lagi.
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
@@ -179,7 +179,7 @@ class SchedulerTest extends TestCase
     {
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
@@ -188,7 +188,7 @@ class SchedulerTest extends TestCase
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Done->value,
         ]);
@@ -217,7 +217,7 @@ class SchedulerTest extends TestCase
         // Deadline tepat sama dengan "sekarang" belum dianggap overdue.
         Carbon::setTestNow(now()->addDays(9)->format('Y-m-d H:i:s'));
 
-        $boundary = TraineeTask::factory()->create([
+        $boundary = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'start_date' => now()->subDays(4)->format('Y-m-d H:i:s'),
             'deadline' => now()->format('Y-m-d H:i:s'),
@@ -225,7 +225,7 @@ class SchedulerTest extends TestCase
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $boundary->id,
             'status' => TaskStatus::Progress->value,
         ]);
@@ -237,33 +237,33 @@ class SchedulerTest extends TestCase
 
         $admin = $this->admin();
 
-        $withinWindow = TraineeTask::factory()->create([
+        $withinWindow = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'start_date' => now()->subDays(2)->format('Y-m-d H:i:s'),
             'deadline' => now()->addDay()->format('Y-m-d H:i:s'), // +1 hari
         ]);
 
-        $outsideWindow = TraineeTask::factory()->create([
+        $outsideWindow = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDays(10)->format('Y-m-d H:i:s'), // +10 hari
         ]);
 
-        $doneExcluded = TraineeTask::factory()->create([
+        $doneExcluded = MeTask::factory()->create([
             'status' => TaskStatus::Done,
             'deadline' => now()->addDay()->format('Y-m-d H:i:s'),
         ]);
 
-        $canceledExcluded = TraineeTask::factory()->create([
+        $canceledExcluded = MeTask::factory()->create([
             'status' => TaskStatus::Canceled,
             'deadline' => now()->addDay()->format('Y-m-d H:i:s'),
         ]);
 
-        $lateExcluded = TraineeTask::factory()->create([
+        $lateExcluded = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDay()->format('Y-m-d H:i:s'), // sudah lewat 1 hari
         ]);
 
-        $results = TraineeTask::visibleTo($admin)->approachingDeadline()->pluck('id');
+        $results = MeTask::visibleTo($admin)->approachingDeadline()->pluck('id');
 
         $this->assertTrue($results->contains($withinWindow->id));
         $this->assertFalse($results->contains($outsideWindow->id));

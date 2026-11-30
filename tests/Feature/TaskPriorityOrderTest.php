@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Http\Controllers\TraineeTaskController;
-use App\Models\TraineeTask;
+use App\Http\Controllers\MeTaskController;
+use App\Models\MeTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -55,7 +55,7 @@ class TaskPriorityOrderTest extends TestCase
 
         $admin = $this->admin();
 
-        $statuses = TraineeTask::query()
+        $statuses = MeTask::query()
             ->visibleTo($admin)
             ->byWorkPriority()
             ->pluck('status')
@@ -80,7 +80,7 @@ class TaskPriorityOrderTest extends TestCase
 
         $admin = $this->admin();
 
-        $ids = TraineeTask::query()
+        $ids = MeTask::query()
             ->visibleTo($admin)
             ->byWorkPriority()
             ->pluck('id')
@@ -114,7 +114,7 @@ class TaskPriorityOrderTest extends TestCase
             // Urutan di SQL harus monoton naik sesuai workPriority.
             $position = array_search(
                 $task->id,
-                TraineeTask::query()->visibleTo($admin)->byWorkPriority()->pluck('id')->all(),
+                MeTask::query()->visibleTo($admin)->byWorkPriority()->pluck('id')->all(),
                 true
             );
 
@@ -122,30 +122,30 @@ class TaskPriorityOrderTest extends TestCase
         }
     }
 
-    public function test_trainee_scope_still_applies_with_priority_ordering(): void
+    public function test_metask_scope_still_applies_with_priority_ordering(): void
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $mine = $this->trainee();
-        $other = $this->trainee();
+        $mine = $this->metask();
+        $other = $this->metask();
 
         $mineLate = $this->task([
-            'trainee_id' => $mine->id,
+            'metask_id' => $mine->id,
             'status' => TaskStatus::Late,
             'deadline' => now()->subDays(1),
         ]);
         $mineOk = $this->task([
-            'trainee_id' => $mine->id,
+            'metask_id' => $mine->id,
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDays(2),
         ]);
         $foreign = $this->task([
-            'trainee_id' => $other->id,
+            'metask_id' => $other->id,
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDays(2),
         ]);
 
-        $ids = TraineeTask::query()
+        $ids = MeTask::query()
             ->visibleTo($mine)
             ->byWorkPriority()
             ->pluck('id')
@@ -166,7 +166,7 @@ class TaskPriorityOrderTest extends TestCase
 
         $admin = $this->admin();
 
-        $ids = TraineeTask::query()
+        $ids = MeTask::query()
             ->visibleTo($admin)
             ->statusIs(TaskStatus::Progress->value)
             ->byWorkPriority()
@@ -183,10 +183,10 @@ class TaskPriorityOrderTest extends TestCase
         $late = $this->task(['status' => TaskStatus::Late, 'deadline' => now()->subDays(1)]);
         $progress = $this->task(['status' => TaskStatus::Progress, 'deadline' => now()->addDays(2)]);
 
-        $controller = app(TraineeTaskController::class);
+        $controller = app(MeTaskController::class);
 
         $exportIds = $controller->exportQuery($this->admin())->pluck('id')->all();
-        $listIds = TraineeTask::query()
+        $listIds = MeTask::query()
             ->visibleTo($this->admin())
             ->byWorkPriority()
             ->latest()
@@ -206,7 +206,7 @@ class TaskPriorityOrderTest extends TestCase
         $this->task(['status' => TaskStatus::Done, 'deadline' => now()->addDays(2)]);
         $this->task(['status' => TaskStatus::Canceled, 'deadline' => now()->addDays(2)]);
 
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()->getContent();
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()->getContent();
 
         preg_match_all('/<td colspan="\d+" class="px-4 py-2">(.*?)<\/td>/s', $html, $matches);
 
@@ -228,7 +228,7 @@ class TaskPriorityOrderTest extends TestCase
         $this->task(['status' => TaskStatus::Progress, 'deadline' => now()->subDays(1)]);
         $this->task(['status' => TaskStatus::Progress, 'deadline' => now()->addDays(2)]);
 
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()->getContent();
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString(
             'text-late',

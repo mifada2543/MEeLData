@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,18 +21,18 @@ use Illuminate\Http\Request;
  *   berarti "scheduler tidak jalan".
  *
  * Query memakai scope `visibleTo()` yang sama dengan halaman list, jadi
- * trainee hanya pernah menerima task miliknya sendiri.
+ * metask hanya pernah menerima task miliknya sendiri.
  */
 class TaskLiveController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        $scope = fn () => TraineeTask::query()->visibleTo($request->user());
+        $scope = fn () => MeTask::query()->visibleTo($request->user());
 
         $overdue = ($scope)()
             ->awaitingScheduler()
             ->get(['id', 'deadline'])
-            ->map(fn (TraineeTask $task) => [
+            ->map(fn (MeTask $task) => [
                 'id' => $task->id,
                 'deadline' => $task->deadline->toIso8601String(),
             ])
@@ -40,8 +40,8 @@ class TaskLiveController extends Controller
 
         return response()->json([
             'server_time' => now()->toIso8601String(),
-            'mark_after_seconds' => TraineeTask::lateMarkAfterSeconds(),
-            'poll_seconds' => max(5, (int) config('meeldata.live_poll_seconds', 10)),
+            'mark_after_seconds' => MeTask::lateMarkAfterSeconds(),
+            'poll_seconds' => max(5, (int) config('medata.live_poll_seconds', 10)),
             'scheduler_down_count' => ($scope)()->overdueProgress()->count(),
             'overdue' => $overdue,
         ])->header('Cache-Control', 'no-store, private');

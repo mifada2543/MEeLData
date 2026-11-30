@@ -9,11 +9,11 @@
 </head>
 <body class="min-h-full bg-canvas font-sans text-ink antialiased">
 {{--
-    Halaman auth MEeLData — satu gateway untuk admin & trainee.
+    Halaman auth MeData — satu gateway untuk admin & MeTask.
 
     Dua panel setengah lebar yang BERTUKAR POSISI saat mode berpindah:
 
-        mode Sign in                 mode Create account
+        mode Masuk                   mode Buat akun
         ┌───────────┬───────────┐    ┌───────────┬───────────┐
         │  BRAND    │  FORM     │    │  FORM     │  BRAND    │
         │  (kiri)   │  (kanan)  │    │  (kiri)   │  (kanan)  │
@@ -43,7 +43,7 @@
     }"
     class="auth-stage"
 >
-    {{-- Panel brand MEeLData --}}
+    {{-- Panel brand MeData --}}
     <div
         class="auth-panel auth-brand bg-accent"
         :class="isRegister ? 'auth-brand--right' : 'auth-brand--left'"
@@ -59,23 +59,23 @@
             <div class="flex items-center gap-3">
                 <span class="flex size-10 items-center justify-center rounded-xl bg-white/10 text-sm font-semibold tracking-tight text-white">ML</span>
                 <span class="flex flex-col leading-tight">
-                    <span class="text-[15px] font-semibold text-white">MEeLData</span>
-                    <span class="text-[11px] text-white/45">Pengelolaan Tugas Trainee</span>
+                    <span class="text-[15px] font-semibold text-white">MeData</span>
+                    <span class="text-[11px] text-white/45">Pengelola Tugas MeData</span>
                 </span>
             </div>
 
             <div class="max-w-md">
                 <h2 class="text-[30px] font-semibold leading-[1.12] tracking-tight text-white">
-                    Semua tugas trainee<br>dalam satu tempat.
+                    Semua tugas MeTask<br>dalam satu tempat.
                 </h2>
                 <p class="mt-4 text-[15px] leading-relaxed text-white/60">
-                    Catat, berikan, pantau, dan ekspor tugas trainee tanpa spread&nbsp;sheet.
+                    Catat, berikan, pantau, dan ekspor tugas MeTask tanpa spread&nbsp;sheet.
                 </p>
 
                 <ul class="mt-9 space-y-3.5 text-sm text-white/70">
                     @foreach ([
                         ['clock', 'Status otomatis berubah menjadi Terlambat saat lewat deadline'],
-                        ['shield', 'Setiap trainee hanya dapat melihat dan mengekspor tugasnya sendiri'],
+                        ['shield', 'Setiap MeTask hanya dapat melihat dan mengekspor tugasnya sendiri'],
                         ['document', 'Impor & ekspor Excel dengan laporan kegagalan per baris'],
                     ] as [$icon, $label])
                         <li class="flex items-start gap-2.5">
@@ -87,7 +87,7 @@
             </div>
 
             <p class="text-xs text-white/30">
-                &copy; {{ now()->year }} MEeLData
+                &copy; {{ now()->year }} MeData
             </p>
         </div>
     </div>
@@ -98,12 +98,12 @@
         :class="isRegister ? 'auth-form--left' : 'auth-form--right'"
     >
         <div class="w-full max-w-sm">
-            {{-- Identitas MEeLData untuk layar kecil (panel brand disembunyikan di bawah lg) --}}
+            {{-- Identitas MeData untuk layar kecil (panel brand disembunyikan di bawah lg) --}}
             <div class="mb-7 flex items-center gap-2.5 lg:hidden">
                 <span class="flex size-9 items-center justify-center rounded-[10px] bg-accent text-[13px] font-semibold text-white">ML</span>
                 <span class="flex flex-col leading-tight">
-                    <span class="text-sm font-semibold text-ink">MEeLData</span>
-                    <span class="text-[11px] text-ink-faint">Pengelolaan Tugas Trainee</span>
+                    <span class="text-sm font-semibold text-ink">MeData</span>
+                    <span class="text-[11px] text-ink-faint">Pengelola Tugas MeData</span>
                 </span>
             </div>
 

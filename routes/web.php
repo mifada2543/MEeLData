@@ -3,8 +3,8 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MeTaskController;
 use App\Http\Controllers\TaskLiveController;
-use App\Http\Controllers\TraineeTaskController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Root
 |--------------------------------------------------------------------------
-| Guest -> /login, Trainee/Admin -> /dashboard atau /admin/dashboard
+| Guest -> /login, MeTask/Admin -> /dashboard atau /admin/dashboard
 | sesuai perannya.
 */
 Route::get('/', function () {
@@ -35,9 +35,9 @@ Route::get('/', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Authentication — satu gateway untuk admin & trainee
+| Authentication — satu gateway untuk admin & metask
 |--------------------------------------------------------------------------
-| Admin dapat login melalui halaman yang sama dengan trainee. Akun admin
+| Admin dapat login melalui halaman yang sama dengan metask. Akun admin
 | hanya dibuat oleh AdminSeeder; tidak ada registrasi admin.
 */
 Route::middleware('guest:web')->group(function () {
@@ -54,60 +54,73 @@ Route::post('logout', [LoginController::class, 'destroy'])
 
 /*
 |--------------------------------------------------------------------------
-| Trainee area
+| MeTask area
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth:web')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Data live (waktu server + task terlambat) untuk hitungan mundur.
-    Route::get('tasks/live', TaskLiveController::class)->name('tasks.live');
+    Route::get('metasks/live', TaskLiveController::class)->name('metasks.live');
 
-    Route::get('tasks', [TraineeTaskController::class, 'index'])->name('tasks.index');
-    Route::get('tasks/create', [TraineeTaskController::class, 'create'])->name('tasks.create');
-    Route::post('tasks', [TraineeTaskController::class, 'store'])->name('tasks.store');
-    Route::get('tasks/export', [TraineeTaskController::class, 'export'])->name('tasks.export');
+    Route::get('metasks', [MeTaskController::class, 'index'])->name('metasks.index');
+    Route::get('metasks/create', [MeTaskController::class, 'create'])->name('metasks.create');
+    Route::post('metasks', [MeTaskController::class, 'store'])->name('metasks.store');
+    Route::get('metasks/export', [MeTaskController::class, 'export'])->name('metasks.export');
 
-    // Trainee mengimpor untuk dirinya sendiri; kolom email tidak diperlukan.
-    Route::post('tasks/import', [TraineeTaskController::class, 'import'])->name('tasks.import');
-    Route::get('tasks/import/template', [TraineeTaskController::class, 'importTemplate'])->name('tasks.import.template');
+    // MeTask mengimpor untuk dirinya sendiri; kolom email tidak diperlukan.
+    Route::post('metasks/import', [MeTaskController::class, 'import'])->name('metasks.import');
+    Route::get('metasks/import/template', [MeTaskController::class, 'importTemplate'])->name('metasks.import.template');
 
-    Route::get('tasks/{task}/edit', [TraineeTaskController::class, 'edit'])->name('tasks.edit');
-    Route::match(['put', 'patch'], 'tasks/{task}', [TraineeTaskController::class, 'update'])->name('tasks.update');
-    Route::patch('tasks/{task}/status', [TraineeTaskController::class, 'status'])->name('tasks.status');
+    Route::get('metasks/{task}/edit', [MeTaskController::class, 'edit'])->name('metasks.edit');
+    Route::match(['put', 'patch'], 'metasks/{task}', [MeTaskController::class, 'update'])->name('metasks.update');
+    Route::patch('metasks/{task}/status', [MeTaskController::class, 'status'])->name('metasks.status');
 });
 
 /*
 |--------------------------------------------------------------------------
 | Admin area
 |--------------------------------------------------------------------------
-| `can:admin` menghasilkan 403 untuk trainee yang membuka route di sini.
+| `can:admin` menghasilkan 403 untuk metask yang membuka route di sini.
 */
 Route::prefix('admin')->name('admin.')->middleware(['auth:web', 'can:admin'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('tasks/live', TaskLiveController::class)->name('tasks.live');
+    Route::get('metasks/live', TaskLiveController::class)->name('metasks.live');
 
-    Route::get('tasks', [TraineeTaskController::class, 'index'])->name('tasks.index');
-    Route::get('tasks/create', [TraineeTaskController::class, 'create'])->name('tasks.create');
-    Route::post('tasks', [TraineeTaskController::class, 'store'])->name('tasks.store');
-    Route::get('tasks/export', [TraineeTaskController::class, 'export'])->name('tasks.export');
+    Route::get('metasks', [MeTaskController::class, 'index'])->name('metasks.index');
+    Route::get('metasks/create', [MeTaskController::class, 'create'])->name('metasks.create');
+    Route::post('metasks', [MeTaskController::class, 'store'])->name('metasks.store');
+    Route::get('metasks/export', [MeTaskController::class, 'export'])->name('metasks.export');
 
-    Route::post('tasks/import', [TraineeTaskController::class, 'import'])->name('tasks.import');
-    Route::get('tasks/import/template', [TraineeTaskController::class, 'importTemplate'])->name('tasks.import.template');
+    Route::post('metasks/import', [MeTaskController::class, 'import'])->name('metasks.import');
+    Route::get('metasks/import/template', [MeTaskController::class, 'importTemplate'])->name('metasks.import.template');
 
-    Route::post('tasks/bulk-delete', [TraineeTaskController::class, 'bulkDelete'])->name('tasks.bulk-delete');
+    Route::post('metasks/bulk-delete', [MeTaskController::class, 'bulkDelete'])->name('metasks.bulk-delete');
 
     /*
      * Sampah & pemulihan task. Terdaftar sebelum route `{task}` agar tidak
      * tertangkap route parametrik. Tetap berada di dalam grup `can:admin`.
      */
-    Route::get('tasks/trash', [TraineeTaskController::class, 'trashed'])->name('tasks.trash');
-    Route::get('tasks/{task}/restore', [TraineeTaskController::class, 'restoreForm'])->name('tasks.restore.form');
-    Route::post('tasks/{task}/restore', [TraineeTaskController::class, 'restore'])->name('tasks.restore');
+    Route::get('metasks/trash', [MeTaskController::class, 'trashed'])->name('metasks.trash');
+    Route::get('metasks/{task}/restore', [MeTaskController::class, 'restoreForm'])->name('metasks.restore.form');
+    Route::post('metasks/{task}/restore', [MeTaskController::class, 'restore'])->name('metasks.restore');
 
-    Route::get('tasks/{task}/edit', [TraineeTaskController::class, 'edit'])->name('tasks.edit');
-    Route::match(['put', 'patch'], 'tasks/{task}', [TraineeTaskController::class, 'update'])->name('tasks.update');
-    Route::patch('tasks/{task}/status', [TraineeTaskController::class, 'status'])->name('tasks.status');
-    Route::delete('tasks/{task}', [TraineeTaskController::class, 'destroy'])->name('tasks.destroy');
+    Route::get('metasks/{task}/edit', [MeTaskController::class, 'edit'])->name('metasks.edit');
+    Route::match(['put', 'patch'], 'metasks/{task}', [MeTaskController::class, 'update'])->name('metasks.update');
+    Route::patch('metasks/{task}/status', [MeTaskController::class, 'status'])->name('metasks.status');
+    Route::delete('metasks/{task}', [MeTaskController::class, 'destroy'])->name('metasks.destroy');
 });
+
+/*
+ * Alias lama: bookmark /tasks dialihkan ke /metasks. Query string ikut dibawa.
+ */
+Route::get('tasks/{any?}', function (?string $any = null) {
+    $target = '/metasks'.($any ? '/'.$any : '');
+
+    if ($query = request()->getQueryString()) {
+        $target .= '?'.$query;
+    }
+
+    return redirect()->to($target, 301);
+})->where('any', '.*')->name('tasks.legacy');

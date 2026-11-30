@@ -19,7 +19,7 @@ class RegisterController extends Controller
     }
 
     /**
-     * Registrasi publik selalu membuat akun trainee. Akun admin hanya
+     * Registrasi publik selalu membuat akun MeTask. Akun admin hanya
      * dapat dibuat melalui AdminSeeder.
      */
     public function store(Request $request): RedirectResponse
@@ -27,6 +27,7 @@ class RegisterController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'department' => ['nullable', 'string', 'max:100'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 

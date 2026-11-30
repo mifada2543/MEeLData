@@ -10,7 +10,7 @@
 
 @section('title', 'Tambah Tugas')
 @section('heading', 'Tambah Tugas')
-@section('subheading', 'Tugaskan tugas baru kepada trainee')
+@section('subheading', 'Tugaskan tugas baru kepada MeTask')
 
 @section('content')
 <div class="mx-auto max-w-2xl">
@@ -21,12 +21,12 @@
         </div>
 
         <div class="p-6">
-            @include('tasks.partials.form', [
+            @include('metasks.partials.form', [
                 'task' => $task,
-                'trainees' => $trainees,
+                'metasks' => $metasks,
                 'isAdmin' => $isAdmin,
                 'prefix' => $prefix,
-                'action' => route($prefix.'tasks.store'),
+                'action' => route($prefix.'metasks.store'),
                 'submitLabel' => 'Simpan',
                 'formId' => 'task-form',
             ])

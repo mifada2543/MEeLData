@@ -1,13 +1,13 @@
 @if ($paginator->hasPages())
-    <nav role="navigation" aria-label="Pagination" class="flex flex-wrap items-center justify-between gap-3">
+    <nav role="navigation" aria-label="Paginasi" class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-[12.5px] text-ink-muted">
-            Showing
+            Menampilkan
             <span class="font-medium tabular-nums text-ink-soft">{{ $paginator->firstItem() }}</span>
-            to
+            sampai
             <span class="font-medium tabular-nums text-ink-soft">{{ $paginator->lastItem() }}</span>
-            of
+            dari
             <span class="font-medium tabular-nums text-ink-soft">{{ $paginator->total() }}</span>
-            {{ Str::plural('task', $paginator->total()) }}
+            tugas
         </p>
 
         <div class="flex items-center gap-1">

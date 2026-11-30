@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $total = $tasks->total();
+    $total = $metasks->total();
 @endphp
 
 @section('title', 'Sampah')
@@ -23,7 +23,7 @@
         Halaman ini menampilkan task yang sudah soft-delete. Dua sumber:
          * 1. dihapus manual oleh admin,
          * 2. di-soft-delete otomatis oleh scheduler karena terlambat lebih
-         *    lama dari `archiveGraceDays` (lihat config/meeldata.php).
+         *    lama dari `archiveGraceDays` (lihat config/medata.php).
         *
         * Memulihkan task WAJIB disertai tanggal baru yang masih di masa
         * depan - itulah makna "restore dengan mengganti hari".
@@ -55,20 +55,20 @@
             </span>
         </div>
 
-        <x-button variant="secondary" :href="route('admin.tasks.index')" class="shrink-0">
+        <x-button variant="secondary" :href="route('admin.metasks.index')" class="shrink-0">
             <x-icon name="arrow-right" class="size-4 rotate-180" />
             Kembali ke Tugas
         </x-button>
     </div>
 
     <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-        @if ($tasks->isEmpty())
+        @if ($metasks->isEmpty())
             <x-empty-state
                 icon="trash"
                 title="Sampah kosong"
                 message="Belum ada tugas yang dihapus. Tugas terlambat otomatis akan muncul di sini setelah melewati masa tenggang."
                 action-label="Kembali ke Tugas"
-                :action-href="route('admin.tasks.index')"
+                :action-href="route('admin.metasks.index')"
             />
         @else
             {{--
@@ -97,7 +97,7 @@
                     <thead>
                         <tr class="border-b border-line">
                             <th scope="col" class="table-header-cell">Tugas</th>
-                            <th scope="col" class="table-header-cell w-40">Trainee</th>
+                            <th scope="col" class="table-header-cell w-40">MeTask</th>
                             <th scope="col" class="table-header-cell w-36">Deadline</th>
                             <th scope="col" class="table-header-cell w-48">Status</th>
                             <th scope="col" class="table-header-cell w-48">Dihapus</th>
@@ -106,7 +106,7 @@
                     </thead>
 
                     <tbody class="divide-y divide-line">
-                        @foreach ($tasks as $task)
+                        @foreach ($metasks as $task)
                             {{--
                                 Task terarsip otomatis diberi aksen status yang
                                 sama dengan badge-nya, supaya mudah dipindai:
@@ -131,8 +131,8 @@
                                 </td>
 
                                 <td class="table-body-cell w-40">
-                                    <span class="block truncate text-[13px] text-ink-soft" title="{{ $task->trainee?->name }}">
-                                        {{ $task->trainee?->name ?? '—' }}
+                                    <span class="block truncate text-[13px] text-ink-soft" title="{{ $task->metask?->name }}">
+                                        {{ $task->metask?->name ?? '—' }}
                                     </span>
                                 </td>
 
@@ -208,7 +208,7 @@
                                         <x-button
                                             variant="secondary"
                                             size="sm"
-                                            :href="route('admin.tasks.restore.form', ['task' => $task->id])"
+                                            :href="route('admin.metasks.restore.form', ['task' => $task->id])"
                                         >
                                             <x-icon name="arrow-right" class="size-4 rotate-180" />
                                             Pulihkan
@@ -221,9 +221,9 @@
                 </table>
             </div>
 
-            @if ($tasks->hasPages())
+            @if ($metasks->hasPages())
                 <div class="border-t border-line px-4 py-3">
-                    {{ $tasks->links() }}
+                    {{ $metasks->links() }}
                 </div>
             @endif
         @endif

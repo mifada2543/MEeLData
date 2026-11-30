@@ -17,7 +17,7 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Default-nya trainee; akun admin hanya dibuat oleh factory test atau
+     * Default-nya metask; akun admin hanya dibuat oleh factory test atau
      * melalui AdminSeeder.
      *
      * @return array<string, mixed>
@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => User::ROLE_TRAINEE,
+            'role' => User::ROLE_METASK,
             'remember_token' => Str::random(10),
         ];
     }

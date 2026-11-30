@@ -3,16 +3,16 @@
 namespace Database\Factories;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<TraineeTask>
+ * @extends Factory<MeTask>
  */
-class TraineeTaskFactory extends Factory
+class MeTaskFactory extends Factory
 {
-    protected $model = TraineeTask::class;
+    protected $model = MeTask::class;
 
     /**
      * @return array<string, mixed>
@@ -22,7 +22,7 @@ class TraineeTaskFactory extends Factory
         $start = fake()->dateTimeBetween('-3 days', '+2 days');
 
         return [
-            'trainee_id' => User::factory(),
+            'metask_id' => User::factory(),
             'task' => fake()->sentence(3),
             'desc' => fake()->optional()->paragraph(),
             'start_date' => $start,

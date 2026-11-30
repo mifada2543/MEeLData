@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -37,106 +37,106 @@ class UiRenderTest extends TestCase
             ->assertSee('Rina')
             ->assertSee('Dashboard');
 
-        $this->actingAs($admin, 'web')->get(route('admin.tasks.index'))->assertOk()
+        $this->actingAs($admin, 'web')->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('Tugas');
 
-        $this->actingAs($admin, 'web')->get(route('admin.tasks.create'))->assertOk()
+        $this->actingAs($admin, 'web')->get(route('admin.metasks.create'))->assertOk()
             ->assertSee('Tambah Tugas');
     }
 
-    public function test_app_layout_renders_for_trainee(): void
+    public function test_app_layout_renders_for_metask(): void
     {
-        $trainee = $this->trainee(['name' => 'Andi']);
+        $metask = $this->metask(['name' => 'Andi']);
 
-        $this->actingAs($trainee, 'web')->get(route('dashboard'))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('dashboard'))->assertOk()
             ->assertSee('Andi')
             ->assertSee('Tugas Saya');
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk();
-        $this->actingAs($trainee, 'web')->get(route('tasks.create'))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk();
+        $this->actingAs($metask, 'web')->get(route('metasks.create'))->assertOk()
             ->assertSee('Tambah Tugas');
     }
 
     public function test_edit_form_renders_with_existing_values(): void
     {
-        $trainee = $this->trainee(['name' => 'Andi Pratama']);
-        $task = TraineeTask::factory()->create([
-            'trainee_id' => $trainee->id,
+        $metask = $this->metask(['name' => 'Andi Pratama']);
+        $task = MeTask::factory()->create([
+            'metask_id' => $metask->id,
             'task' => 'Maintenance Kabel',
             'desc' => 'Perbaikan kabel jaringan.',
         ]);
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.edit', $task))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('metasks.edit', $task))->assertOk()
             ->assertSee('Ubah Tugas')
             ->assertSee('Maintenance Kabel')
             ->assertSee('Andi Pratama');
     }
 
-    public function test_trainee_select_is_disabled_and_shows_own_name(): void
+    public function test_metask_select_is_disabled_and_shows_own_name(): void
     {
-        $trainee = $this->trainee(['name' => 'Andi Pratama']);
+        $metask = $this->metask(['name' => 'Andi Pratama']);
 
-        $response = $this->actingAs($trainee, 'web')->get(route('tasks.create'));
+        $response = $this->actingAs($metask, 'web')->get(route('metasks.create'));
 
         $response->assertOk();
-        // Field trainee untuk trainee adalah disabled/read-only.
+        // Field metask untuk metask adalah disabled/read-only.
         $response->assertSee('disabled', false);
         $response->assertSee('Andi Pratama');
     }
 
-    public function test_admin_create_form_has_trainee_select_with_all_trainees(): void
+    public function test_admin_create_form_has_metask_select_with_all_metasks(): void
     {
-        $this->trainee(['name' => 'Andi Pratama']);
-        $this->trainee(['name' => 'Budi Santoso']);
+        $this->metask(['name' => 'Andi Pratama']);
+        $this->metask(['name' => 'Budi Santoso']);
 
-        $this->authAsAdmin()->get(route('admin.tasks.create'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.create'))->assertOk()
             ->assertSee('Andi Pratama')
             ->assertSee('Budi Santoso')
             ->assertSee('<select', false);
     }
 
-    public function test_admin_and_trainee_can_open_import_but_only_admin_has_bulk_actions(): void
+    public function test_admin_and_metask_can_open_import_but_only_admin_has_bulk_actions(): void
     {
         $admin = $this->admin();
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.index'))
+            ->get(route('admin.metasks.index'))
             ->assertOk()
             ->assertSee('Impor Tugas', false)
-            ->assertSee('action="'.route('admin.tasks.import').'"', false)
+            ->assertSee('action="'.route('admin.metasks.import').'"', false)
             ->assertSee('Hapus Terpilih', false);
 
-        $this->actingAs($trainee, 'web')
-            ->get(route('tasks.index'))
+        $this->actingAs($metask, 'web')
+            ->get(route('metasks.index'))
             ->assertOk()
             ->assertSee('Impor Tugas', false)
-            ->assertSee('action="'.route('tasks.import').'"', false)
+            ->assertSee('action="'.route('metasks.import').'"', false)
             ->assertSee('Tanpa kolom email', false)
             ->assertDontSee('Hapus Terpilih', false)
             ->assertDontSee('bulk-delete-form', false);
     }
 
-    public function test_admin_task_list_shows_trainee_column_and_delete_action(): void
+    public function test_admin_task_list_shows_metask_column_and_delete_action(): void
     {
-        $trainee = $this->trainee(['name' => 'Budi Santoso']);
-        TraineeTask::factory()->create([
-            'trainee_id' => $trainee->id,
+        $metask = $this->metask(['name' => 'Budi Santoso']);
+        MeTask::factory()->create([
+            'metask_id' => $metask->id,
             'task' => 'Maintenance Kabel',
         ]);
 
-        $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('Budi Santoso')
-            ->assertSee('Edit')
-            ->assertSee('Delete');
+            ->assertSee('Ubah tugas')
+            ->assertSee('Hapus tugas');
     }
 
     public function test_empty_state_is_shown_without_tasks(): void
     {
-        $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('Belum ada tugas');
 
-        $this->authAsAdmin()->get(route('admin.tasks.index', ['status' => 'done']))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index', ['status' => 'done']))->assertOk()
             ->assertSee('Tidak ada tugas yang cocok dengan filter')
             ->assertSee('atur ulang filter');
     }
@@ -145,11 +145,11 @@ class UiRenderTest extends TestCase
     {
         // Ekspor tidak lagi disembunyikan di dalam modal filter, dan tidak
         // memakai label Inggris.
-        $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('Ekspor tugas ke Excel?', false)
             ->assertSee('Ekspor Terpilih', false);
 
-        $this->authAsTrainee()->get(route('tasks.index'))->assertOk()
+        $this->authAsMeTask()->get(route('metasks.index'))->assertOk()
             ->assertSee('Ekspor tugas ke Excel?', false);
     }
 
@@ -158,7 +158,7 @@ class UiRenderTest extends TestCase
         // Jumlah tugas dan sisa kalimat dirangkai di klien. Bila Blade
         // menyisipkan spasi di antara kedua <span>, tampilannya menjadi
         // "1 tugas yang dipilih . Filter ...".
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))
             ->assertOk()->getContent();
 
         preg_match('/<p[^>]*>.*?Hanya ekspor.*?<\/p>/s', $html, $match);
@@ -172,12 +172,12 @@ class UiRenderTest extends TestCase
         $this->assertStringNotContainsString('dipilih .', $text);
     }
 
-    public function test_trainee_has_checkbox_for_export_but_no_bulk_delete(): void
+    public function test_metask_has_checkbox_for_export_but_no_bulk_delete(): void
     {
-        $trainee = $this->trainee();
-        TraineeTask::factory()->create(['trainee_id' => $trainee->id]);
+        $metask = $this->metask();
+        MeTask::factory()->create(['metask_id' => $metask->id]);
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()
             ->assertSee('Pilih tugas untuk diekspor', false)
             ->assertDontSee('Hapus Terpilih', false)
             ->assertDontSee('bulk-delete-form', false);
@@ -187,7 +187,7 @@ class UiRenderTest extends TestCase
     {
         $this->task();
 
-        $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('Pilih tugas untuk aksi massal', false)
             ->assertSee('bulk-delete-form', false);
     }
@@ -197,10 +197,10 @@ class UiRenderTest extends TestCase
         $admin = $this->admin();
 
         foreach (TaskStatus::cases() as $case) {
-            TraineeTask::factory()->create(['status' => $case]);
+            MeTask::factory()->create(['status' => $case]);
         }
 
-        $this->actingAs($admin, 'web')->get(route('admin.tasks.index'))->assertOk()
+        $this->actingAs($admin, 'web')->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('Progress')
             ->assertSee('Selesai')
             ->assertSee('Terlambat')
@@ -211,9 +211,9 @@ class UiRenderTest extends TestCase
     {
         // design.md §8.1: "[ Progress ▼ ]" yang diklik langsung. Tidak ada
         // lagi tombol "Ubah" terpisah di sebelah badge.
-        $task = TraineeTask::factory()->create(['status' => TaskStatus::Progress]);
+        $task = MeTask::factory()->create(['status' => TaskStatus::Progress]);
 
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))
             ->assertOk()->getContent();
 
         preg_match('/<button[^>]*aria-haspopup="menu".*?<\/button>/s', $html, $match);
@@ -257,9 +257,9 @@ class UiRenderTest extends TestCase
      */
     public function test_status_dropdown_position_compensates_for_scrolled_container(): void
     {
-        TraineeTask::factory()->create(['status' => TaskStatus::Progress]);
+        MeTask::factory()->create(['status' => TaskStatus::Progress]);
 
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))
             ->assertOk()->getContent();
 
         // Blok x-data milik <x-status-select> - ditandai `fixedHost()`,
@@ -298,9 +298,9 @@ class UiRenderTest extends TestCase
 
     public function test_status_dropdown_offers_only_manual_cases(): void
     {
-        TraineeTask::factory()->create(['status' => TaskStatus::Progress]);
+        MeTask::factory()->create(['status' => TaskStatus::Progress]);
 
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))
             ->assertOk()->getContent();
 
         // Hanya form update status yang diperiksa. Filter `?status=` memang
@@ -317,9 +317,9 @@ class UiRenderTest extends TestCase
 
     public function test_status_badge_falls_back_to_native_select_without_js(): void
     {
-        TraineeTask::factory()->create(['status' => TaskStatus::Progress]);
+        MeTask::factory()->create(['status' => TaskStatus::Progress]);
 
-        $html = $this->authAsAdmin()->get(route('admin.tasks.index'))
+        $html = $this->authAsAdmin()->get(route('admin.metasks.index'))
             ->assertOk()->getContent();
 
         // Tanpa JS dropdown tidak bisa dibuka, jadi ada <noscript>.
@@ -327,10 +327,10 @@ class UiRenderTest extends TestCase
         $this->assertStringContainsString('name="status"', $html);
     }
 
-    public function test_403_page_renders_for_trainee_on_admin_route(): void
+    public function test_403_page_renders_for_metask_on_admin_route(): void
     {
-        $this->authAsTrainee()
-            ->get(route('admin.tasks.index'))
+        $this->authAsMeTask()
+            ->get(route('admin.metasks.index'))
             ->assertForbidden()
             ->assertSee('Akses Ditolak');
     }
@@ -338,38 +338,38 @@ class UiRenderTest extends TestCase
     public function test_validation_errors_are_shown_near_fields(): void
     {
         $this->authAsAdmin()
-            ->from(route('admin.tasks.create'))
-            ->post(route('admin.tasks.store'), ['task' => '', 'start_date' => '', 'deadline' => ''])
-            ->assertRedirect(route('admin.tasks.create'))
+            ->from(route('admin.metasks.create'))
+            ->post(route('admin.metasks.store'), ['task' => '', 'start_date' => '', 'deadline' => ''])
+            ->assertRedirect(route('admin.metasks.create'))
             ->assertSessionHasErrors('task');
 
         $this->followingRedirects()
             ->authAsAdmin()
-            ->from(route('admin.tasks.create'))
-            ->post(route('admin.tasks.store'), ['task' => '', 'start_date' => '', 'deadline' => ''])
+            ->from(route('admin.metasks.create'))
+            ->post(route('admin.metasks.store'), ['task' => '', 'start_date' => '', 'deadline' => ''])
             ->assertOk()
             ->assertSee('Kolom nama tugas wajib diisi.');
     }
 
     public function test_import_result_section_renders_errors(): void
     {
-        $this->trainee(['email' => 'andi@example.com']);
+        $this->metask(['email' => 'andi@example.com']);
 
         $path = tempnam(sys_get_temp_dir(), 'import-').'.xlsx';
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->fromArray(['trainee_email', 'task', 'description', 'start_date', 'deadline', 'status'], null, 'A1');
+        $sheet->fromArray(['metask_email', 'task', 'description', 'start_date', 'deadline', 'status'], null, 'A1');
         $sheet->fromArray(['nobody@example.com', 'X', 'D', now()->addDays(0)->format('Y-m-d H:i:s'), now()->addDays(4)->format('Y-m-d H:i:s'), 'progress'], null, 'A2');
         (new Xlsx($spreadsheet))->save($path);
 
         $response = $this->authAsAdmin()
-            ->post(route('admin.tasks.import'), ['file' => new UploadedFile($path, 'tasks.xlsx', null, null, true)]);
+            ->post(route('admin.metasks.import'), ['file' => new UploadedFile($path, 'metasks.xlsx', null, null, true)]);
 
         $response->assertRedirect();
 
         $this->followingRedirects()
             ->authAsAdmin()
-            ->get(session()->previousUrl() ?: route('admin.tasks.index'))
+            ->get(session()->previousUrl() ?: route('admin.metasks.index'))
             ->assertOk()
             ->assertSee('Hasil Impor')
             ->assertSee('0 berhasil', false)
@@ -382,11 +382,11 @@ class UiRenderTest extends TestCase
 
     public function test_flash_toast_renders_after_create(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
-        $this->actingAs($trainee, 'web')
+        $this->actingAs($metask, 'web')
             ->followingRedirects()
-            ->post(route('tasks.store'), [
+            ->post(route('metasks.store'), [
                 'task' => 'Task with toast',
                 'desc' => 'desc',
                 'start_date' => now()->addDays(0)->format('Y-m-d H:i:s'),

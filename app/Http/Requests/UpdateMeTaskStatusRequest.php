@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  * 2. Task yang sudah berstatus `late` tidak dapat diubah sama sekali,
  *    karena `late` adalah status milik sistem (PRD OQ-05).
  */
-class UpdateStatusRequest extends FormRequest
+class UpdateMeTaskStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -41,13 +41,13 @@ class UpdateStatusRequest extends FormRequest
      * Menolak perubahan status bila task sedang berstatus `late`.
      *
      * Task dicari dengan scope `visibleTo` supaya pesan validasi tidak
-     * membocorkan keberadaan task milik trainee lain (tetap 403/404 di
+     * membocorkan keberadaan task milik metask lain (tetap 403/404 di
      * controller, bukan 422).
      */
     protected function rejectSystemOwnedStatus(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            $task = TraineeTask::query()
+            $task = MeTask::query()
                 ->visibleTo($this->user())
                 ->find($this->route('task'));
 

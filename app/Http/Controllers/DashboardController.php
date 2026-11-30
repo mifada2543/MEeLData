@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -11,8 +11,8 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        // Dashboard trainee hanya memakai task miliknya sendiri.
-        $scope = TraineeTask::query()->visibleTo($request->user());
+        // Dashboard metask hanya memakai task miliknya sendiri.
+        $scope = MeTask::query()->visibleTo($request->user());
 
         $counts = (clone $scope)
             ->selectRaw('status, count(*) as aggregate')
@@ -34,15 +34,15 @@ class DashboardController extends Controller
         // ditemukan tanpa membuka halaman daftar.
         return view('dashboard', [
             'stats' => $stats,
-            'recentTasks' => (clone $scope)->with('trainee:id,name')->latest()->take(5)->get(),
+            'recentTasks' => (clone $scope)->with('metask:id,name')->latest()->take(5)->get(),
             'approachingTasks' => (clone $scope)
-                ->with('trainee:id,name')
+                ->with('metask:id,name')
                 ->approachingDeadline()
                 ->orderBy('deadline')
                 ->take(5)
                 ->get(),
             'lateTasks' => (clone $scope)
-                ->with('trainee:id,name')
+                ->with('metask:id,name')
                 ->statusLate()
                 ->orderBy('deadline')
                 ->take(5)

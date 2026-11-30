@@ -65,8 +65,9 @@
                 <p class="mt-1 text-[12.5px] leading-relaxed text-ink-muted">{{ $task->desc }}</p>
             @endif
 
-            @if ($isAdmin && $task->trainee)
-                <p class="mt-1 text-[12px] font-medium text-ink-soft">{{ $task->trainee->name }}</p>
+            @if ($isAdmin && $task->metask)
+                <p class="mt-1 text-[12px] font-medium text-ink-soft">{{ $task->metask->name }}</p>
+                <span class="block text-xs text-ink-faint">{{ $task->metask->department ?? '—' }}</span>
             @endif
         </div>
     </div>
@@ -122,10 +123,10 @@
         @endif
 
         <div class="flex shrink-0 items-center gap-1">
-            @include('tasks.partials.edit-button', ['task' => $task, 'instance' => 'card'])
+            @include('metasks.partials.edit-button', ['task' => $task, 'instance' => 'card'])
 
             @if ($isAdmin)
-                @include('tasks.partials.delete-button', ['task' => $task, 'instance' => 'card'])
+                @include('metasks.partials.delete-button', ['task' => $task, 'instance' => 'card'])
             @endif
         </div>
     </div>

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,15 +25,15 @@ class TaskListResponsiveUiTest extends TestCase
 
     public function test_list_renders_card_markup_for_each_task(): void
     {
-        $trainee = $this->trainee();
-        $tasks = $this->ownedTasks($trainee);
+        $metask = $this->metask();
+        $metasks = $this->ownedTasks($metask);
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()
             ->assertSee('<article', false);
 
-        foreach ($tasks as $task) {
-            $this->actingAs($trainee, 'web')
-                ->get(route('tasks.index'))
+        foreach ($metasks as $task) {
+            $this->actingAs($metask, 'web')
+                ->get(route('metasks.index'))
                 ->assertSee(e($task->task));
         }
     }
@@ -52,10 +52,10 @@ class TaskListResponsiveUiTest extends TestCase
      */
     public function test_mobile_and_desktop_wrappers_declare_opposite_breakpoints(): void
     {
-        $trainee = $this->trainee();
-        $this->ownedTasks($trainee);
+        $metask = $this->metask();
+        $this->ownedTasks($metask);
 
-        $html = $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()->getContent();
+        $html = $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()->getContent();
 
         // Kartu tampil di bawah `md`, tabel tampil di `md` ke atas. Kalau
         // salah satu berubah, salah satu breakpoint jadi tidak punya isi.
@@ -67,10 +67,10 @@ class TaskListResponsiveUiTest extends TestCase
 
     public function test_card_exposes_every_column_that_the_table_would_hide(): void
     {
-        $trainee = $this->trainee();
-        $task = $this->ownedTasks($trainee)->first();
+        $metask = $this->metask();
+        $task = $this->ownedTasks($metask)->first();
 
-        $response = $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk();
+        $response = $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk();
         $html = $response->getContent();
 
         // Kolom yang paling sering terpotong di layar sempit: tanggal dan
@@ -88,15 +88,15 @@ class TaskListResponsiveUiTest extends TestCase
 
     public function test_status_filter_chips_show_real_counts(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         // 3 progress + 2 done + 1 canceled + 1 late = 7
-        TraineeTask::factory()->count(3)->status(TaskStatus::Progress)->for($trainee, 'trainee')->create();
-        TraineeTask::factory()->count(2)->done()->for($trainee, 'trainee')->create();
-        TraineeTask::factory()->canceled()->for($trainee, 'trainee')->create();
-        TraineeTask::factory()->late()->for($trainee, 'trainee')->create();
+        MeTask::factory()->count(3)->status(TaskStatus::Progress)->for($metask, 'metask')->create();
+        MeTask::factory()->count(2)->done()->for($metask, 'metask')->create();
+        MeTask::factory()->canceled()->for($metask, 'metask')->create();
+        MeTask::factory()->late()->for($metask, 'metask')->create();
 
-        $html = $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()->getContent();
+        $html = $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('aria-label="Filter status"', $html);
 
@@ -125,17 +125,17 @@ class TaskListResponsiveUiTest extends TestCase
      */
     public function test_status_filter_chips_show_total_counts_even_with_active_filter(): void
     {
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         // 3 progress + 2 done + 1 canceled + 1 late = 7
-        TraineeTask::factory()->count(3)->status(TaskStatus::Progress)->for($trainee, 'trainee')->create();
-        TraineeTask::factory()->count(2)->done()->for($trainee, 'trainee')->create();
-        TraineeTask::factory()->canceled()->for($trainee, 'trainee')->create();
-        TraineeTask::factory()->late()->for($trainee, 'trainee')->create();
+        MeTask::factory()->count(3)->status(TaskStatus::Progress)->for($metask, 'metask')->create();
+        MeTask::factory()->count(2)->done()->for($metask, 'metask')->create();
+        MeTask::factory()->canceled()->for($metask, 'metask')->create();
+        MeTask::factory()->late()->for($metask, 'metask')->create();
 
         // Saat filter Progress aktif
-        $html = $this->actingAs($trainee, 'web')
-            ->get(route('tasks.index', ['status' => 'progress']))
+        $html = $this->actingAs($metask, 'web')
+            ->get(route('metasks.index', ['status' => 'progress']))
             ->assertOk()
             ->getContent();
 
@@ -163,8 +163,8 @@ class TaskListResponsiveUiTest extends TestCase
         }
 
         // Juga test filter Selesai
-        $html = $this->actingAs($trainee, 'web')
-            ->get(route('tasks.index', ['status' => 'done']))
+        $html = $this->actingAs($metask, 'web')
+            ->get(route('metasks.index', ['status' => 'done']))
             ->assertOk()
             ->getContent();
 
@@ -193,10 +193,10 @@ class TaskListResponsiveUiTest extends TestCase
 
     public function test_filter_modal_is_removed_so_there_is_only_one_filter_control(): void
     {
-        $trainee = $this->trainee();
-        $this->ownedTasks($trainee);
+        $metask = $this->metask();
+        $this->ownedTasks($metask);
 
-        $html = $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()->getContent();
+        $html = $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()->getContent();
 
         // Modal lama punya satu dropdown status - isinya identik dengan chip,
         // sehingga keduanya harus dihapus, bukan hanya disembunyikan.
@@ -220,10 +220,10 @@ class TaskListResponsiveUiTest extends TestCase
      */
     public function test_table_scroll_wrapper_is_used_instead_of_plain_overflow_x_auto(): void
     {
-        $trainee = $this->trainee();
-        $this->ownedTasks($trainee);
+        $metask = $this->metask();
+        $this->ownedTasks($metask);
 
-        $html = $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()->getContent();
+        $html = $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('class="table-scroll"', $html);
         $this->assertStringNotContainsString('class="overflow-x-auto"', $html);
@@ -253,10 +253,10 @@ class TaskListResponsiveUiTest extends TestCase
     public function test_trash_page_also_uses_the_table_scroll_wrapper(): void
     {
         $admin = $this->admin();
-        $trainee = $this->trainee();
-        TraineeTask::factory()->for($trainee, 'trainee')->create(['deleted_at' => now()]);
+        $metask = $this->metask();
+        MeTask::factory()->for($metask, 'metask')->create(['deleted_at' => now()]);
 
-        $html = $this->actingAs($admin, 'web')->get(route('admin.tasks.trash'))->assertOk()->getContent();
+        $html = $this->actingAs($admin, 'web')->get(route('admin.metasks.trash'))->assertOk()->getContent();
 
         $this->assertStringContainsString('class="table-scroll"', $html);
     }
@@ -277,12 +277,12 @@ class TaskListResponsiveUiTest extends TestCase
     public function test_trash_status_and_deleted_columns_fit_their_longest_text(): void
     {
         $admin = $this->admin();
-        $trainee = $this->trainee();
-        TraineeTask::factory()->late()
-            ->for($trainee, 'trainee')
+        $metask = $this->metask();
+        MeTask::factory()->late()
+            ->for($metask, 'metask')
             ->create(['deleted_at' => now(), 'deleted_by' => null]);
 
-        $html = $this->actingAs($admin, 'web')->get(route('admin.tasks.trash'))->assertOk()->getContent();
+        $html = $this->actingAs($admin, 'web')->get(route('admin.metasks.trash'))->assertOk()->getContent();
 
         // Lebar kolom harus sama di header dan sel badannya, kalau tidak
         // `table-fixed` memakai lebar header dan sel melebar/tersempit sendiri.
@@ -331,45 +331,45 @@ class TaskListResponsiveUiTest extends TestCase
     public function test_late_archive_banner_is_only_shown_to_admin(): void
     {
         $admin = $this->admin();
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
         // Deadline 30 hari lalu -> lewat grace period -> banner muncul
-        TraineeTask::factory()->late()
-            ->for($trainee, 'trainee')
+        MeTask::factory()->late()
+            ->for($metask, 'metask')
             ->create(['deadline' => now()->subDays(30)]);
 
-        $this->actingAs($admin, 'web')->get(route('admin.tasks.index'))->assertOk()
+        $this->actingAs($admin, 'web')->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('terlambat')
             ->assertSee('otomatis diarsipkan');
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()
             ->assertDontSee('otomatis diarsipkan');
     }
 
     public function test_scheduler_down_banner_is_only_shown_to_admin(): void
     {
         $admin = $this->admin();
-        $trainee = $this->trainee();
-        $this->ownedTasks($trainee);
+        $metask = $this->metask();
+        $this->ownedTasks($metask);
 
-        $this->actingAs($admin, 'web')->get(route('admin.tasks.index'))->assertOk()
+        $this->actingAs($admin, 'web')->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('scheduler mungkin tidak aktif');
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()
+        $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()
             ->assertDontSee('scheduler mungkin tidak aktif');
     }
 
     public function test_late_task_remains_reachable_through_the_late_chip(): void
     {
-        $trainee = $this->trainee();
-        TraineeTask::factory()->late()->for($trainee, 'trainee')->create();
+        $metask = $this->metask();
+        MeTask::factory()->late()->for($metask, 'metask')->create();
 
         // Chip dan link filter harus benar-benar menunjuk ke ?status=late,
         // karena urutan prioritas menaruh kelompok ini di paling akhir.
-        $this->actingAs($trainee, 'web')->get(route('tasks.index'))->assertOk()
-            ->assertSee(route('tasks.index', ['status' => 'late']), false);
+        $this->actingAs($metask, 'web')->get(route('metasks.index'))->assertOk()
+            ->assertSee(route('metasks.index', ['status' => 'late']), false);
 
-        $this->actingAs($trainee, 'web')->get(route('tasks.index', ['status' => 'late']))->assertOk();
+        $this->actingAs($metask, 'web')->get(route('metasks.index', ['status' => 'late']))->assertOk();
     }
 
     public function test_status_dropdown_ids_are_unique_across_card_and_table(): void
@@ -381,9 +381,9 @@ class TaskListResponsiveUiTest extends TestCase
         // markup-nya valid-looking tapi dropdown/dialog tidak pernah terlihat.
         $this->authAsAdmin();
 
-        TraineeTask::factory()->count(3)->create(['status' => 'progress']);
+        MeTask::factory()->count(3)->create(['status' => 'progress']);
 
-        $html = (string) $this->get(route('admin.tasks.index'))->getContent();
+        $html = (string) $this->get(route('admin.metasks.index'))->getContent();
 
         $this->assertUniqueIds($html, 'status-menu-');
         $this->assertUniqueIds($html, 'confirm-delete-');
@@ -396,18 +396,18 @@ class TaskListResponsiveUiTest extends TestCase
 
     public function test_edit_confirmation_ids_are_unique_across_card_and_table(): void
     {
-        // Dialog konfirmasi edit hanya muncul untuk trainee pada task
+        // Dialog konfirmasi edit hanya muncul untuk metask pada task
         // `done`/`canceled` yang deadline-nya masih di depan - factory tidak
         // menjamin kondisi itu, jadi fixture-nya dibuat eksplisit.
-        $trainee = $this->trainee();
+        $metask = $this->metask();
 
-        TraineeTask::factory()->count(2)->create([
-            'trainee_id' => $trainee->id,
+        MeTask::factory()->count(2)->create([
+            'metask_id' => $metask->id,
             'status' => 'done',
             'deadline' => now()->addDays(3),
         ]);
 
-        $html = (string) $this->actingAs($trainee, 'web')->get(route('tasks.index'))->getContent();
+        $html = (string) $this->actingAs($metask, 'web')->get(route('metasks.index'))->getContent();
 
         $this->assertUniqueIds($html, 'confirm-edit-');
         $this->assertStringContainsString('confirm-edit-table-', $html);
@@ -432,6 +432,6 @@ class TaskListResponsiveUiTest extends TestCase
 
     protected function ownedTasks(User $user): Collection
     {
-        return TraineeTask::factory()->count(2)->for($user, 'trainee')->create();
+        return MeTask::factory()->count(2)->for($user, 'metask')->create();
     }
 }

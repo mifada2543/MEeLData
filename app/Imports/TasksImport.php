@@ -3,7 +3,7 @@
 namespace App\Imports;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -12,12 +12,12 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 /**
- * Import task trainee dari Excel dengan partial success.
+ * Import task metask dari Excel dengan partial success.
  *
  * Aturan pemilik task mengikuti aktor yang sedang login:
  * - admin: kolom email wajib diisi, formatnya valid, dan email harus
- *   terdaftar sebagai akun trainee;
- * - trainee: task selalu masuk ke akun sendiri, kolom email tidak wajib,
+ *   terdaftar sebagai akun MeTask;
+ * - metask: task selalu masuk ke akun sendiri, kolom email tidak wajib,
  *   dan baris yang mengisi email ditolak.
  *
  * Aturan lainnya:
@@ -35,8 +35,8 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
  * disimpan pada penghujung hari (23:59:59) supaya tidak langsung terlambat.
  *
  * Header kolom dan nilai status menerima dua bentuk supaya ramah dipakai:
- * - teknis    : trainee_email, task, description, start_date, deadline, status
- * - Indonesia : email_trainee, tugas, deskripsi, tanggal_mulai, deadline, status
+ * - teknis    : metask_email, task, description, start_date, deadline, status
+ * - Indonesia : email_metask, tugas, deskripsi, tanggal_mulai, deadline, status
  *               dan status "Progress" / "Selesai" / "Dibatalkan"
  */
 class TasksImport implements ToCollection, WithHeadingRow
@@ -70,7 +70,7 @@ class TasksImport implements ToCollection, WithHeadingRow
      * @var array<string, array<int, string>>
      */
     protected const HEADER_ALIASES = [
-        'trainee_email' => ['email_trainee', 'email'],
+        'metask_email' => ['email_metask', 'email', 'trainee_email', 'email_trainee'],
         'task' => ['tugas', 'nama_tugas'],
         'description' => ['deskripsi', 'keterangan'],
         'start_date' => ['tanggal_mulai', 'mulai'],
@@ -108,7 +108,7 @@ class TasksImport implements ToCollection, WithHeadingRow
     {
         $this->usersByEmail = [];
 
-        // Hanya admin yang perlu mencari pemilik dari kolom email. Trainee
+        // Hanya admin yang perlu mencari pemilik dari kolom email. MeTask
         // selalu memakai akunnya sendiri, jadi tidak perlu query user.
         if ($this->importer->isAdmin()) {
             foreach (User::query()->get(['id', 'email', 'role']) as $user) {
@@ -130,7 +130,7 @@ class TasksImport implements ToCollection, WithHeadingRow
             }
 
             try {
-                TraineeTask::create($validated);
+                MeTask::create($validated);
                 $this->imported++;
             } catch (\Throwable $e) {
                 report($e);
@@ -148,7 +148,7 @@ class TasksImport implements ToCollection, WithHeadingRow
             $row = collect((array) $row);
         }
 
-        $email = $this->stringValue($row, 'trainee_email');
+        $email = $this->stringValue($row, 'metask_email');
         $task = $this->stringValue($row, 'task');
         $desc = $this->stringValue($row, 'description');
         $startDate = $this->stringValue($row, 'start_date');
@@ -158,29 +158,29 @@ class TasksImport implements ToCollection, WithHeadingRow
         // Pemilik task ditentukan oleh role aktor, bukan oleh isi file.
         if ($this->importer->isAdmin()) {
             if ($email === '') {
-                return $this->fail('Email trainee wajib diisi. Gunakan kolom Email Trainee.', $row);
+                return $this->fail('Email metask wajib diisi. Gunakan kolom Email MeTask.', $row);
             }
 
             if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                return $this->fail('Format email trainee "'.$email.'" tidak valid.', $row);
+                return $this->fail('Format email MeTask "'.$email.'" tidak valid.', $row);
             }
 
-            $target = $this->resolveAdminTrainee($email);
+            $target = $this->resolveAdminMeTask($email);
 
             if ($target['id'] === null) {
-                return $this->fail($target['error'] ?? 'Email trainee tidak valid.', $row);
+                return $this->fail($target['error'] ?? 'Email metask tidak valid.', $row);
             }
 
-            $traineeId = $target['id'];
+            $metaskId = $target['id'];
         } else {
-            // Trainee selalu mengimpor untuk dirinya sendiri. Kolom email
+            // MeTask selalu mengimpor untuk dirinya sendiri. Kolom email
             // tidak wajib, tetapi bila diisi barisnya ditolak agar file tidak
             // dapat dipakai untuk menunjuk akun lain.
             if ($email !== '') {
-                return $this->fail('User tidak boleh mengisi email. Kosongkan kolom Email Trainee.', $row);
+                return $this->fail('User tidak boleh mengisi email. Kosongkan kolom Email MeTask.', $row);
             }
 
-            $traineeId = (int) $this->importer->id;
+            $metaskId = (int) $this->importer->id;
         }
 
         // Tugas
@@ -256,7 +256,7 @@ class TasksImport implements ToCollection, WithHeadingRow
         }
 
         return [
-            'trainee_id' => $traineeId,
+            'metask_id' => $metaskId,
             'task' => $task,
             'desc' => $desc !== '' ? $desc : null,
             'start_date' => $start,
@@ -266,30 +266,30 @@ class TasksImport implements ToCollection, WithHeadingRow
     }
 
     /**
-     * Cari akun trainee yang dituju admin berdasarkan email.
+     * Cari akun MeTask yang dituju admin berdasarkan email.
      *
      * Email dicocokkan tanpa membedakan huruf besar/kecil. Akun yang
-     * ditemukan tetapi bukan trainee (mis. akun admin) tetap ditolak.
+     * ditemukan tetapi bukan metask (mis. akun admin) tetap ditolak.
      *
      * @return array{id: int|null, error: string|null}
      */
-    protected function resolveAdminTrainee(string $email): array
+    protected function resolveAdminMeTask(string $email): array
     {
         $key = mb_strtolower($email);
 
         if (! isset($this->usersByEmail[$key])) {
             return [
                 'id' => null,
-                'error' => 'Trainee "'.$email.'" tidak ditemukan.',
+                'error' => 'MeTask "'.$email.'" tidak ditemukan.',
             ];
         }
 
         $user = $this->usersByEmail[$key];
 
-        if ($user['role'] !== User::ROLE_TRAINEE) {
+        if ($user['role'] !== User::ROLE_METASK) {
             return [
                 'id' => null,
-                'error' => 'Email "'.$email.'" bukan akun trainee.',
+                'error' => 'Email "'.$email.'" bukan akun MeTask.',
             ];
         }
 

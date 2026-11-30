@@ -182,7 +182,7 @@
         /*
          * Di bawah lg tidak ada pertukaran panel (tidak cukup ruang), jadi
          * panel brand disembunyikan dan hanya form yang tampil dengan
-         * cross-fade. Identitas MEeLData tetap dibawa header ringkas di dalam panel form.
+         * cross-fade. Identitas MeData tetap dibawa header ringkas di dalam panel form.
          */
         .auth-brand {
             display: none;

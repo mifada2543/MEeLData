@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
  * terlihat seperti file yang tidak dipilih. Galat khusus disiapkan di sini
  * agar pengguna tahu penyebab sebenarnya, bukan sekadar "gagal diunggah".
  */
-class ImportTasksRequest extends FormRequest
+class ImportMeTasksRequest extends FormRequest
 {
     public function authorize(): bool
     {

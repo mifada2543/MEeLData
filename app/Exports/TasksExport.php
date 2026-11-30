@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -10,7 +10,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 /**
  * Export berbasis query. Query sudah mencakup scope ownership (admin vs
- * trainee) dan filter status aktif dari halaman list, sehingga hasilnya
+ * metask) dan filter status aktif dari halaman list, sehingga hasilnya
  * konsisten dengan data yang sedang ditampilkan. Tidak pernah
  * mengambil seluruh tabel.
  */
@@ -20,7 +20,7 @@ class TasksExport implements FromQuery, WithHeadings, WithMapping
 
     public function query(): Builder
     {
-        return $this->query->with('trainee:id,name,email');
+        return $this->query->with('metask:id,name,email');
     }
 
     /**
@@ -32,13 +32,13 @@ class TasksExport implements FromQuery, WithHeadings, WithMapping
         // (lihat TasksImport::HEADER_ALIASES), jadi hasil ekspor bisa
         // langsung diimpor oleh admin.
         //
-        // Kolom `Email Trainee` wajib ada untuk import admin: admin mencari
-        // trainee lewat email. Import trainee menolak kolom email yang
+        // Kolom `Email MeTask` wajib ada untuk import admin: admin mencari
+        // metask lewat email. Import metask menolak kolom email yang
         // terisi, karena task selalu masuk ke akun yang sedang login.
         return [
             'UUID',
-            'Trainee',
-            'Email Trainee',
+            'MeTask',
+            'Email MeTask',
             'Tugas',
             'Deskripsi',
             'Tanggal Mulai',
@@ -50,15 +50,15 @@ class TasksExport implements FromQuery, WithHeadings, WithMapping
     }
 
     /**
-     * @param  TraineeTask  $task
+     * @param  MeTask  $task
      * @return array<int, string|null>
      */
     public function map($task): array
     {
         return [
             $task->id,
-            $task->trainee?->name,
-            $task->trainee?->email,
+            $task->metask?->name,
+            $task->metask?->email,
             $task->task,
             $task->desc,
             $task->start_date?->format('Y-m-d H:i:s'),

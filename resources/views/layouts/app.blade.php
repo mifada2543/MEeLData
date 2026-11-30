@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="color-scheme" content="light">
-    <title>@yield('title', 'Tasks') &middot; {{ config('app.name') }}</title>
+    <title>@yield('title', 'Ringkasan') &middot; {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="h-full bg-canvas font-sans text-ink antialiased">
@@ -23,7 +23,7 @@
     $user = Auth::user();
     $isAdmin = User::isAdminActor($user);
     $prefix = $isAdmin ? 'admin.' : '';
-    $tasksRoute = $prefix.'tasks.index';
+    $tasksRoute = $prefix.'metasks.index';
 @endphp
 
 <div x-data="{ sidebarOpen: false }" class="min-h-full">
@@ -47,8 +47,8 @@
             <a href="{{ route($prefix.'dashboard') }}" class="flex items-center gap-2.5 rounded-md focus-visible:outline-none">
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[13px] font-semibold tracking-tight text-white">ML</span>
                 <span class="flex flex-col leading-tight">
-                    <span class="text-[13px] font-semibold text-ink">MEeLData</span>
-                    <span class="text-[11px] text-ink-faint">Pengelolaan Tugas Trainee</span>
+                    <span class="text-[13px] font-semibold text-ink">MeData</span>
+                    <span class="text-[11px] text-ink-faint">Pengelola Tugas MeData</span>
                 </span>
             </a>
 
@@ -63,7 +63,7 @@
         </div>
 
         {{-- Navigation --}}
-        <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main navigation">
+        <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Navigasi utama">
             <p class="section-label px-3 pb-2 pt-3">Ruang kerja</p>
 
             <a
@@ -83,12 +83,12 @@
                 href="{{ route($tasksRoute) }}"
                 @class([
                     'group flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    'bg-accent-soft text-ink' => request()->routeIs($prefix.'tasks.*'),
-                    'text-ink-soft hover:bg-surface-hover hover:text-ink' => ! request()->routeIs($prefix.'tasks.*'),
+                    'bg-accent-soft text-ink' => request()->routeIs($prefix.'metasks.*'),
+                    'text-ink-soft hover:bg-surface-hover hover:text-ink' => ! request()->routeIs($prefix.'metasks.*'),
                 ])
-                @if (request()->routeIs($prefix.'tasks.*')) aria-current="page" @endif
+                @if (request()->routeIs($prefix.'metasks.*')) aria-current="page" @endif
             >
-                <x-icon name="list" class="size-[18px] shrink-0 {{ request()->routeIs($prefix.'tasks.*') ? 'text-ink' : 'text-ink-faint group-hover:text-ink-soft' }}" />
+                <x-icon name="list" class="size-[18px] shrink-0 {{ request()->routeIs($prefix.'metasks.*') ? 'text-ink' : 'text-ink-faint group-hover:text-ink-soft' }}" />
                 {{ $isAdmin ? 'Tugas' : 'Tugas Saya' }}
             </a>
 
@@ -98,15 +98,15 @@
                     hanya muncul di panel admin.
                 --}}
                 <a
-                    href="{{ route('admin.tasks.trash') }}"
+                    href="{{ route('admin.metasks.trash') }}"
                     @class([
                         'group flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                        'bg-accent-soft text-ink' => request()->routeIs('admin.tasks.trash', 'admin.tasks.restore.*'),
-                        'text-ink-soft hover:bg-surface-hover hover:text-ink' => ! request()->routeIs('admin.tasks.trash', 'admin.tasks.restore.*'),
+                        'bg-accent-soft text-ink' => request()->routeIs('admin.metasks.trash', 'admin.metasks.restore.*'),
+                        'text-ink-soft hover:bg-surface-hover hover:text-ink' => ! request()->routeIs('admin.metasks.trash', 'admin.metasks.restore.*'),
                     ])
-                    @if (request()->routeIs('admin.tasks.trash', 'admin.tasks.restore.*')) aria-current="page" @endif
+                    @if (request()->routeIs('admin.metasks.trash', 'admin.metasks.restore.*')) aria-current="page" @endif
                 >
-                    <x-icon name="trash" class="size-[18px] shrink-0 {{ request()->routeIs('admin.tasks.trash', 'admin.tasks.restore.*') ? 'text-ink' : 'text-ink-faint group-hover:text-ink-soft' }}" />
+                    <x-icon name="trash" class="size-[18px] shrink-0 {{ request()->routeIs('admin.metasks.trash', 'admin.metasks.restore.*') ? 'text-ink' : 'text-ink-faint group-hover:text-ink-soft' }}" />
                     Sampah
                 </a>
             @endif
@@ -153,7 +153,7 @@
                             <x-icon :name="$isAdmin ? 'shield' : 'user'" class="size-3 shrink-0" />
                             <span class="truncate">{{ $user->email }}</span>
                             <span aria-hidden="true">&middot;</span>
-                            <span>{{ $isAdmin ? 'Admin' : 'Trainee' }}</span>
+                            <span>{{ $isAdmin ? 'Admin' : 'MeTask' }}</span>
                         </p>
                     </div>
                 </div>

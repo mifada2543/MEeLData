@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Http\Controllers\TraineeTaskController;
-use App\Models\TraineeTask;
+use App\Http\Controllers\MeTaskController;
+use App\Models\MeTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,8 +14,8 @@ use Tests\TestCase;
  * - `ids[]` terisi  → hanya baris yang dicentang (selected menang)
  * - `ids[]` kosong  → seluruh hasil filter status yang aktif
  *
- * `ids` selalu diinterseksi dengan scope `visibleTo()` sehingga trainee
- * tidak dapat mengekspor task trainee lain.
+ * `ids` selalu diinterseksi dengan scope `visibleTo()` sehingga metask
+ * tidak dapat mengekspor task metask lain.
  */
 class ExportSelectedTest extends TestCase
 {
@@ -28,7 +28,7 @@ class ExportSelectedTest extends TestCase
         $this->task(['task' => 'Not wanted']);
 
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.export', ['ids' => [$wanted->id]]))
+            ->get(route('admin.metasks.export', ['ids' => [$wanted->id]]))
             ->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
@@ -41,7 +41,7 @@ class ExportSelectedTest extends TestCase
         $done = $this->task(['status' => TaskStatus::Done]);
         $this->task(['status' => TaskStatus::Progress]);
 
-        $rows = app(TraineeTaskController::class)
+        $rows = app(MeTaskController::class)
             ->exportQuery($admin, [$done->id], TaskStatus::Progress->value)
             ->get();
 
@@ -55,7 +55,7 @@ class ExportSelectedTest extends TestCase
         $done = $this->task(['status' => TaskStatus::Done]);
         $this->task(['status' => TaskStatus::Progress]);
 
-        $rows = app(TraineeTaskController::class)
+        $rows = app(MeTaskController::class)
             ->exportQuery($admin, [], TaskStatus::Done->value)
             ->get();
 
@@ -63,20 +63,20 @@ class ExportSelectedTest extends TestCase
         $this->assertSame($done->id, $rows->first()->id);
     }
 
-    public function test_trainee_cannot_export_other_trainee_tasks_by_spoofing_ids(): void
+    public function test_metask_cannot_export_other_metasks_by_spoofing_ids(): void
     {
-        $trainee = $this->trainee();
-        $other = $this->trainee();
+        $metask = $this->metask();
+        $other = $this->metask();
 
-        $ownTask = $this->task(['trainee_id' => $trainee->id]);
-        $otherTask = $this->task(['trainee_id' => $other->id]);
+        $ownTask = $this->task(['metask_id' => $metask->id]);
+        $otherTask = $this->task(['metask_id' => $other->id]);
 
-        $this->actingAs($trainee, 'web')
-            ->get(route('tasks.export', ['ids' => [$ownTask->id, $otherTask->id]]))
+        $this->actingAs($metask, 'web')
+            ->get(route('metasks.export', ['ids' => [$ownTask->id, $otherTask->id]]))
             ->assertOk();
 
-        // Scope ownership memotong UUID milik trainee lain.
-        $exported = TraineeTask::visibleTo($trainee)
+        // Scope ownership memotong UUID milik metask lain.
+        $exported = MeTask::visibleTo($metask)
             ->whereKey([$ownTask->id, $otherTask->id])
             ->get();
 
@@ -87,10 +87,10 @@ class ExportSelectedTest extends TestCase
     public function test_export_rejects_non_uuid_ids(): void
     {
         $response = $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->get(route('admin.tasks.export', ['ids' => ['not-a-uuid']]));
+            ->from(route('admin.metasks.index'))
+            ->get(route('admin.metasks.export', ['ids' => ['not-a-uuid']]));
 
-        $response->assertRedirect(route('admin.tasks.index'));
+        $response->assertRedirect(route('admin.metasks.index'));
         $response->assertSessionHasErrors('ids.0');
     }
 
@@ -100,7 +100,7 @@ class ExportSelectedTest extends TestCase
         $this->task(['status' => TaskStatus::Done]);
 
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.export', ['ids' => []]))
+            ->get(route('admin.metasks.export', ['ids' => []]))
             ->assertOk();
     }
 
@@ -110,11 +110,11 @@ class ExportSelectedTest extends TestCase
         $task = $this->task();
 
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.export', ['ids' => [$task->id]]))
+            ->get(route('admin.metasks.export', ['ids' => [$task->id]]))
             ->assertOk();
 
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.export'))
+            ->get(route('admin.metasks.export'))
             ->assertOk();
     }
 
@@ -125,10 +125,10 @@ class ExportSelectedTest extends TestCase
         $deleted->delete();
 
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.export', ['ids' => [$deleted->id]]))
+            ->get(route('admin.metasks.export', ['ids' => [$deleted->id]]))
             ->assertOk();
 
-        $exported = TraineeTask::visibleTo($admin)->whereKey([$deleted->id])->get();
+        $exported = MeTask::visibleTo($admin)->whereKey([$deleted->id])->get();
 
         $this->assertCount(0, $exported);
     }
@@ -145,11 +145,11 @@ class ExportSelectedTest extends TestCase
 
         // Kirim ID yang sama 3 kali
         $this->actingAs($admin, 'web')
-            ->get(route('admin.tasks.export', ['ids' => [$task->id, $task->id, $task->id]]))
+            ->get(route('admin.metasks.export', ['ids' => [$task->id, $task->id, $task->id]]))
             ->assertOk();
 
         // Ekspor hanya boleh 1 baris data + header
-        $rows = app(TraineeTaskController::class)
+        $rows = app(MeTaskController::class)
             ->exportQuery($admin, [$task->id, $task->id, $task->id])
             ->get();
 
@@ -164,29 +164,29 @@ class ExportSelectedTest extends TestCase
         $this->task();
         $this->task();
 
-        $this->assertCount(3, TraineeTask::visibleTo($admin)->get());
+        $this->assertCount(3, MeTask::visibleTo($admin)->get());
     }
 
-    public function test_assignable_trainees_excludes_admin_accounts(): void
+    public function test_assignable_metasks_excludes_admin_accounts(): void
     {
-        // Admin berada di tabel yang sama dengan trainee, namun tidak boleh
+        // Admin berada di tabel yang sama dengan metask, namun tidak boleh
         // muncul sebagai pilihan assignee.
         $this->admin(['name' => 'The Admin']);
-        $trainee = $this->trainee(['name' => 'Real Trainee']);
+        $metask = $this->metask(['name' => 'Real MeTask']);
 
         $this->actingAs($this->admin(), 'web')
-            ->get(route('admin.tasks.create'))
+            ->get(route('admin.metasks.create'))
             ->assertOk()
-            ->assertSee('Real Trainee')
+            ->assertSee('Real MeTask')
             ->assertDontSee('The Admin');
     }
 
-    public function test_admin_user_is_not_treated_as_trainee(): void
+    public function test_admin_user_is_not_treated_as_metask(): void
     {
         $admin = $this->admin();
 
         $this->assertTrue($admin->isAdmin());
-        $this->assertFalse($admin->isTrainee());
+        $this->assertFalse($admin->isMetask());
         $this->assertSame(User::ROLE_ADMIN, $admin->role);
     }
 }

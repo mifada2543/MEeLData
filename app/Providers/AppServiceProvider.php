@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Gate ini hanya untuk menyembunyikan UI (mis. @can('admin')),
         // bukan pengganti authorization data. Pembatasan data tetap memakai
-        // scope TraineeTask::visibleTo() di sisi server.
+        // scope MeTask::visibleTo() di sisi server.
         Gate::define('admin', fn (?AuthenticatableContract $user) => User::isAdminActor($user));
     }
 }

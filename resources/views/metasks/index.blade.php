@@ -4,12 +4,14 @@
 @use('App\Models\User')
 
 @php
-    $isAdmin = User::isAdminActor(Auth::user());
+    // Controller mengirim $isAdmin; bila belum tersedia, pakai mekanisme yang
+    // sama dengan layout: User::isAdminActor() lewat facade Auth.
+    $isAdmin = $isAdmin ?? User::isAdminActor(Auth::user());
     $prefix = $isAdmin ? 'admin.' : '';
-    $total = $tasks->total();
+    $total = $metasks->total();
 
     /*
-     * Urutan prioritas 5 tingkat (lihat TraineeTask::scopeByWorkPriority).
+     * Urutan prioritas 5 tingkat (lihat MeTask::scopeByWorkPriority).
      * Label ikut ditampilkan per kelompok, dan kelompok 4 diberi warna
      * peringatan karena isinya menetap hanya bila scheduler tidak aktif.
      */
@@ -21,28 +23,28 @@
         5 => 'Terlambat',
     ];
 
-    // Jumlah kolom untuk baris label kelompok: 7 di panel admin, 6 di trainee.
+    // Jumlah kolom untuk baris label kelompok: 7 di panel admin, 6 di MeTask.
     $colSpan = $isAdmin ? 7 : 6;
     $previousPriority = null;
 @endphp
 
 @section('title', $isAdmin ? 'Tugas' : 'Tugas Saya')
 @section('heading', $isAdmin ? 'Tugas' : 'Tugas Saya')
-@section('subheading', $total.' '.Str::plural('tugas', $total).' · '.($isAdmin ? 'semua trainee' : 'ditugaskan kepada Anda'))
+@section('subheading', $total.' '.Str::plural('tugas', $total).' · '.($isAdmin ? 'semua MeTask' : 'ditugaskan kepada Anda'))
 
 @section('content')
 <div
-    x-init="startLive(@js(route($prefix.'tasks.live')), @js($serverNowIso), @js($overdueIds))"
+    x-init="startLive(@js(route($prefix.'metasks.live')), @js($serverNowIso), @js($overdueIds))"
     x-data="{
         selected: [],
         // ID task yang bisa dipilih di halaman ini (dari server, unik).
         // Digunakan oleh toggleAll() supaya select-all tidak menghitung
         // checkbox ganda (kartu mobile + tabel desktop).
-        selectableIds: @js($tasks->getCollection()->pluck('id')->all()),
+        selectableIds: @js($metasks->getCollection()->pluck('id')->all()),
         busy: false,
         exportOpen: false,
         exporting: false,
-        filterUrl: @js(route($prefix.'tasks.export', $status ? ['status' => $status] : [])),
+        filterUrl: @js(route($prefix.'metasks.export', $status ? ['status' => $status] : [])),
         /*
          * Selected menang: bila ada baris dipilih, export hanya baris itu.
          * Bila tidak ada, export mengikuti filter status yang aktif.
@@ -52,7 +54,7 @@
             const ids = [...new Set(this.selected)]
             if (ids.length === 0) return this.filterUrl
             const params = ids.map((id) => 'ids[]=' + encodeURIComponent(id)).join('&')
-            return @js(route($prefix.'tasks.export')) + '?' + params
+            return @js(route($prefix.'metasks.export')) + '?' + params
         },
         /*
          * Ekspor hanya berjalan setelah pengguna mengonfirmasi dialog.
@@ -86,13 +88,47 @@
                 atau filter lain di dalamnya - jadi dua kontrol untuk satu
                 hal yang sama, dan di HP keduanya memakan tempat. Chip
                 menang karena jumlah per kelompok langsung terlihat tanpa
-                harus diklik. Lihat resources/views/tasks/partials/status-filter.blade.php
+                harus diklik. Lihat resources/views/metasks/partials/status-filter.blade.php
             --}}
-            @include('tasks.partials.import-modal')
+            @include('metasks.partials.import-modal')
+
+            {{--
+                Filter departemen khusus admin. Form GET sengaja menyimpan
+                status aktif supaya mengganti departemen tidak mengulang
+                filter status yang sedang dipakai.
+            --}}
+            @if ($isAdmin && ! empty($departments ?? []))
+                <form
+                    method="GET"
+                    action="{{ route($prefix.'metasks.index') }}"
+                    class="flex items-center gap-2"
+                >
+                    @if ($status)
+                        <input type="hidden" name="status" value="{{ $status }}">
+                    @endif
+                    <label for="department-filter" class="text-[12px] font-medium text-ink-soft">Departemen</label>
+                    <select
+                        id="department-filter"
+                        name="department"
+                        class="h-9.5 max-w-40 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-ink transition-colors outline-none hover:bg-surface-hover focus-visible:border-accent"
+                    >
+                        <option value="">Semua departemen</option>
+                        @foreach ($departments as $option)
+                            <option value="{{ $option }}" @selected(($department ?? null) === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                    <button
+                        type="submit"
+                        class="inline-flex h-9.5 items-center justify-center rounded-md border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    >
+                        Terapkan
+                    </button>
+                </form>
+            @endif
         </div>
 
         {{-- Filter status + jumlah asli per kelompok. --}}
-        @include('tasks.partials.status-filter')
+        @include('metasks.partials.status-filter')
 
         {{--
             `flex-wrap` WAJIB di baris ini, dan bukan sekadar rapih: ada
@@ -203,7 +239,7 @@
             </div>
 
             @if ($isAdmin)
-                @include('tasks.partials.bulk-delete')
+                @include('metasks.partials.bulk-delete')
 
                 {{--
                     Pintu masuk halaman Sampah. Task terarsip (termasuk yang
@@ -211,7 +247,7 @@
                     di sini.
                 --}}
                 <a
-                    href="{{ route('admin.tasks.trash') }}"
+                    href="{{ route('admin.metasks.trash') }}"
                     class="inline-flex h-9.5 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 >
                     <x-icon name="trash" class="size-4 shrink-0" />
@@ -220,7 +256,7 @@
                 </a>
             @endif
 
-            <x-button :href="route($prefix.'tasks.create')">
+            <x-button :href="route($prefix.'metasks.create')">
                 <x-icon name="plus" class="size-4" />
                 Tambah Tugas
             </x-button>
@@ -229,7 +265,7 @@
 
     {{-- Import result (partial success reporting) --}}
     @if (session('imported_count') !== null || count(session('import_errors', [])) > 0)
-        @include('tasks.partials.import-result')
+        @include('metasks.partials.import-result')
     @endif
 
     {{-- Table: surface utama aplikasi (prinsip "table-first") --}}
@@ -251,7 +287,7 @@
     {{--
        kedua banner di bawah hanya untuk admin: isinya kondisi sistem
         (cron mati, jumlah task yang akan diarsipkan), bukan informasi tugas
-        milik pengguna. Trainee cukup melihat badge status di tasknya sendiri.
+        milik pengguna. MeTask cukup melihat badge status di tasknya sendiri.
     --}}
     @if ($isAdmin)
         <div
@@ -266,7 +302,7 @@
                 tugas lewat deadline tapi belum ditandai — scheduler mungkin tidak aktif.
             </span>
             <a
-                href="{{ route($prefix.'tasks.index', ['status' => 'progress']) }}"
+                href="{{ route($prefix.'metasks.index', ['status' => 'progress']) }}"
                 class="font-medium underline underline-offset-2 hover:no-underline"
             >
                 Lihat
@@ -286,7 +322,7 @@
                     @endif
                 </span>
                 <a
-                    href="{{ route($prefix.'tasks.index', ['status' => 'late']) }}"
+                    href="{{ route($prefix.'metasks.index', ['status' => 'late']) }}"
                     class="font-medium text-ink underline underline-offset-2 hover:no-underline"
                 >
                     Tampilkan
@@ -296,36 +332,36 @@
     @endif
 
     <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-        @if ($tasks->isEmpty())
+        @if ($metasks->isEmpty())
             @if ($status)
                 <x-empty-state
                     icon="filter"
                     title="Tidak ada tugas yang cocok dengan filter"
                     message="Tidak ada tugas dengan status ini. Coba status lain atau atur ulang filter."
                     action-label="Tambah Tugas"
-                    :action-href="route($prefix.'tasks.create')"
+                    :action-href="route($prefix.'metasks.create')"
                 />
             @else
                 <x-empty-state
                     title="Belum ada tugas"
                     message="Belum ada tugas sama sekali. Buat tugas pertama untuk memulai."
                     action-label="Tambah Tugas"
-                    :action-href="route($prefix.'tasks.create')"
+                    :action-href="route($prefix.'metasks.create')"
                 />
             @endif
         @else
             {{--
                 Bentuk mobile: satu kartu per task.
 
-                Tabel perlu 740px (trainee) / 1000px (admin). Di HP 390px
+                Tabel perlu 740px (MeTask) / 1000px (admin). Di HP 390px
                 hanya ~48% kolomnya yang muat, jadi tanggal dan status -
                 justru yang paling penting - terpotong di kanan. Kartu
                 mengubah setiap kolom jadi pasangan label -> nilai sehingga
                 tidak ada yang perlu digeser.
             --}}
             <div class="md:hidden">
-                @foreach ($tasks as $task)
-                    @include('tasks.partials.task-card', ['task' => $task])
+                @foreach ($metasks as $task)
+                    @include('metasks.partials.task-card', ['task' => $task])
                     @php $previousPriority = $task->workPriority(); @endphp
                 @endforeach
             </div>
@@ -339,7 +375,7 @@
             <div class="hidden md:block">
             {{--
                 Petunjuk scroll hanya ditampilkan kalau tabel MEMANG lebih
-                lebar dari wadahnya: tabel trainee (740px) sudah muat di
+                lebar dari wadahnya: tabel MeTask (740px) sudah muat di
                 breakpoint `md` (768px), sedangkan tabel admin (1000px)
                 masih meluber sampai `lg`.
             --}}
@@ -367,8 +403,8 @@
                         <tr class="border-b border-line">
                             {{--
                                 Kolom checkbox tersedia untuk admin (bulk delete)
-                                maupun trainee (export selected). Label dibuat berbeda
-                                agar trainee tidak mengira ini aksi delete.
+                                maupun MeTask (export selected). Label dibuat berbeda
+                                agar MeTask tidak mengira ini aksi delete.
                             --}}
                             <th scope="col" class="table-header-cell w-11">
                                 <input
@@ -380,7 +416,7 @@
                             </th>
 
                             @if ($isAdmin)
-                                <th scope="col" class="table-header-cell w-48">Trainee</th>
+                                <th scope="col" class="table-header-cell w-48">MeTask</th>
                             @endif
 
                             <th scope="col" class="table-header-cell">Tugas</th>
@@ -393,7 +429,7 @@
 
                     <tbody class="divide-y divide-line">
                         @php $previousPriority = null; @endphp
-                        @foreach ($tasks as $task)
+                        @foreach ($metasks as $task)
                             @php
                                 $priority = $task->workPriority();
                             @endphp
@@ -426,7 +462,7 @@
                                 {{--
                                     Checkbox tersedia untuk kedua role.
                                     `form="bulk-delete-form"` hanya relevan
-                                    untuk admin; trainee memakai checkbox yang
+                                    untuk admin; MeTask memakai checkbox yang
                                     sama untuk menyusun "Ekspor Terpilih".
                                 --}}
                                 <td class="table-body-cell w-11">
@@ -443,7 +479,8 @@
 
                                 @if ($isAdmin)
                                     <td class="table-body-cell w-48">
-                                        <span class="font-medium text-ink">{{ $task->trainee?->name ?? '—' }}</span>
+                                        <span class="font-medium text-ink">{{ $task->metask?->name ?? '—' }}</span>
+                                        <span class="block text-xs text-ink-faint">{{ $task->metask?->department ?? '—' }}</span>
                                     </td>
                                 @endif
 
@@ -517,7 +554,7 @@
                                         badge statis: tidak ada pemicu, chevron, atau
                                         dropdown, sehingga tidak ada affordance yang
                                         menjanjikan aksi. Aturan server-side ada di
-                                        UpdateStatusRequest.
+                                        UpdateMeTaskStatusRequest.
                                     --}}
                                     @if ($task->status->isSystemOwned())
                                         <x-status-badge
@@ -532,10 +569,10 @@
 
                                 <td class="table-body-cell w-28">
                                     <div class="flex items-center justify-end gap-1">
-                                        @include('tasks.partials.edit-button', ['task' => $task, 'instance' => 'table'])
+                                        @include('metasks.partials.edit-button', ['task' => $task, 'instance' => 'table'])
 
                                         @if ($isAdmin)
-                                            @include('tasks.partials.delete-button', ['task' => $task, 'instance' => 'table'])
+                                            @include('metasks.partials.delete-button', ['task' => $task, 'instance' => 'table'])
                                         @endif
                                     </div>
                                 </td>
@@ -546,9 +583,9 @@
             </div>
             </div>
 
-            @if ($tasks->hasPages())
+            @if ($metasks->hasPages())
                 <div class="border-t border-line px-4 py-3">
-                    {{ $tasks->links() }}
+                    {{ $metasks->links() }}
                 </div>
             @endif
         @endif

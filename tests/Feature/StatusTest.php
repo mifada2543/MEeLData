@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -27,10 +27,10 @@ class StatusTest extends TestCase
         $task = $this->task(['status' => TaskStatus::Progress]);
 
         $this->authAsAdmin()
-            ->patch(route('admin.tasks.status', $task), ['status' => $status])
+            ->patch(route('admin.metasks.status', $task), ['status' => $status])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => $status,
         ]);
@@ -41,27 +41,27 @@ class StatusTest extends TestCase
         $task = $this->task(['status' => TaskStatus::Progress]);
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->patch(route('admin.tasks.status', $task), ['status' => 'late'])
+            ->from(route('admin.metasks.index'))
+            ->patch(route('admin.metasks.status', $task), ['status' => 'late'])
             ->assertSessionHasErrors('status');
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Progress->value,
         ]);
     }
 
-    public function test_late_cannot_be_set_manually_by_trainee(): void
+    public function test_late_cannot_be_set_manually_by_metask(): void
     {
-        $trainee = $this->trainee();
-        $task = $this->task(['trainee_id' => $trainee->id, 'status' => TaskStatus::Progress]);
+        $metask = $this->metask();
+        $task = $this->task(['metask_id' => $metask->id, 'status' => TaskStatus::Progress]);
 
-        $this->actingAs($trainee, 'web')
-            ->from(route('tasks.index'))
-            ->patch(route('tasks.status', $task), ['status' => 'late'])
+        $this->actingAs($metask, 'web')
+            ->from(route('metasks.index'))
+            ->patch(route('metasks.status', $task), ['status' => 'late'])
             ->assertSessionHasErrors('status');
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Progress->value,
         ]);
@@ -72,8 +72,8 @@ class StatusTest extends TestCase
         $task = $this->task(['status' => TaskStatus::Progress]);
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->patch(route('admin.tasks.status', $task), ['status' => 'unknown'])
+            ->from(route('admin.metasks.index'))
+            ->patch(route('admin.metasks.status', $task), ['status' => 'unknown'])
             ->assertSessionHasErrors('status');
     }
 
@@ -82,21 +82,21 @@ class StatusTest extends TestCase
         $task = $this->task();
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->patch(route('admin.tasks.status', $task), [])
+            ->from(route('admin.metasks.index'))
+            ->patch(route('admin.metasks.status', $task), [])
             ->assertSessionHasErrors('status');
     }
 
-    public function test_trainee_can_update_status_of_own_task_inline(): void
+    public function test_metask_can_update_status_of_own_task_inline(): void
     {
-        $trainee = $this->trainee();
-        $task = $this->task(['trainee_id' => $trainee->id, 'status' => TaskStatus::Progress]);
+        $metask = $this->metask();
+        $task = $this->task(['metask_id' => $metask->id, 'status' => TaskStatus::Progress]);
 
-        $this->actingAs($trainee, 'web')
-            ->patch(route('tasks.status', $task), ['status' => 'done'])
+        $this->actingAs($metask, 'web')
+            ->patch(route('metasks.status', $task), ['status' => 'done'])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Done->value,
         ]);
@@ -107,12 +107,12 @@ class StatusTest extends TestCase
         $task = $this->task(['status' => TaskStatus::Late]);
 
         $this->authAsAdmin()
-            ->from(route('admin.tasks.index'))
-            ->patch(route('admin.tasks.status', $task), ['status' => 'progress'])
-            ->assertRedirect(route('admin.tasks.index'))
+            ->from(route('admin.metasks.index'))
+            ->patch(route('admin.metasks.status', $task), ['status' => 'progress'])
+            ->assertRedirect(route('admin.metasks.index'))
             ->assertSessionHasErrors('status');
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
@@ -124,42 +124,42 @@ class StatusTest extends TestCase
 
         foreach (['done', 'canceled'] as $target) {
             $this->authAsAdmin()
-                ->from(route('admin.tasks.index'))
-                ->patch(route('admin.tasks.status', $task), ['status' => $target])
+                ->from(route('admin.metasks.index'))
+                ->patch(route('admin.metasks.status', $task), ['status' => $target])
                 ->assertSessionHasErrors('status');
 
-            $this->assertDatabaseHas('trainee_tasks', [
+            $this->assertDatabaseHas('metasks', [
                 'id' => $task->id,
                 'status' => TaskStatus::Late->value,
             ]);
         }
     }
 
-    public function test_late_task_cannot_be_changed_by_trainee(): void
+    public function test_late_task_cannot_be_changed_by_metask(): void
     {
-        $trainee = $this->trainee();
-        $task = $this->task(['status' => TaskStatus::Late, 'trainee_id' => $trainee->id]);
+        $metask = $this->metask();
+        $task = $this->task(['status' => TaskStatus::Late, 'metask_id' => $metask->id]);
 
-        $this->authAsTrainee($trainee)
-            ->from(route('tasks.index'))
-            ->patch(route('tasks.status', $task), ['status' => 'done'])
+        $this->authAsMeTask($metask)
+            ->from(route('metasks.index'))
+            ->patch(route('metasks.status', $task), ['status' => 'done'])
             ->assertSessionHasErrors('status');
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
     }
 
-    public function test_late_rule_does_not_leak_existence_of_other_trainee_task(): void
+    public function test_late_rule_does_not_leak_existence_of_other_metask_task(): void
     {
-        // Trainee*>(task milik orang lain) harus tetap 403, BUKAN 422.
+        // MeTask*>(task milik orang lain) harus tetap 403, BUKAN 422.
         // Kalau validasinya mencari task tanpa scope `visibleTo`, pesan
         // "Terlambat tidak dapat diubah" akan membocorkan keberadaan task.
         $task = $this->task(['status' => TaskStatus::Late]);
 
-        $this->authAsTrainee()
-            ->patch(route('tasks.status', $task), ['status' => 'done'])
+        $this->authAsMeTask()
+            ->patch(route('metasks.status', $task), ['status' => 'done'])
             ->assertForbidden();
     }
 
@@ -167,10 +167,10 @@ class StatusTest extends TestCase
     {
         // Status milik sistem dirender sebagai badge statis di halaman list,
         // bukan sebagai pemicu dropdown.
-        TraineeTask::factory()->create(['status' => TaskStatus::Late]);
+        MeTask::factory()->create(['status' => TaskStatus::Late]);
 
         $html = $this->authAsAdmin()
-            ->get(route('admin.tasks.index', ['status' => 'late']))
+            ->get(route('admin.metasks.index', ['status' => 'late']))
             ->assertOk()
             ->getContent();
 
@@ -191,10 +191,10 @@ class StatusTest extends TestCase
 
     public function test_non_late_task_status_select_is_interactive(): void
     {
-        TraineeTask::factory()->create(['status' => TaskStatus::Progress]);
+        MeTask::factory()->create(['status' => TaskStatus::Progress]);
 
         $html = $this->authAsAdmin()
-            ->get(route('admin.tasks.index', ['status' => 'progress']))
+            ->get(route('admin.metasks.index', ['status' => 'progress']))
             ->assertOk()
             ->getContent();
 
@@ -222,7 +222,7 @@ class StatusTest extends TestCase
     {
         $task = $this->task(['status' => TaskStatus::Done]);
 
-        $response = $this->authAsAdmin()->get(route('admin.tasks.index'));
+        $response = $this->authAsAdmin()->get(route('admin.metasks.index'));
 
         $response->assertOk()->assertSee('Selesai');
     }

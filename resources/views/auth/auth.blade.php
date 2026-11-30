@@ -1,9 +1,9 @@
 @extends('layouts.guest')
 
-@section('title', 'Sign in')
+@section('title', 'Masuk')
 
 {{--
-    Isi panel form untuk halaman auth MEeLData.
+    Isi panel form untuk halaman auth MeData.
 
     Posisi panel (brand kiri/kanan, form kiri/kanan) diatur oleh layout
     `guest.blade.php` yang mendeklarasikan satu `x-data` di atas kedua
@@ -13,7 +13,7 @@
 --}}
 @section('content')
 <div>
-    {{-- Sign in --}}
+    {{-- Masuk --}}
     <div
         x-show="! isRegister"
         x-transition:enter="transition ease-out duration-200"
@@ -23,7 +23,7 @@
         <x-auth-card mode="login" />
     </div>
 
-    {{-- Create account --}}
+    {{-- Buat akun --}}
     <div
         x-cloak
         x-show="isRegister"

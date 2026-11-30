@@ -13,7 +13,7 @@ use Illuminate\View\View;
 class LoginController extends Controller
 {
     /**
-     * Satu gateway untuk admin maupun trainee: form-nya sama, tujuan
+     * Satu gateway untuk admin maupun metask: form-nya sama, tujuan
      * setelah login berbeda mengikuti role akun.
      */
     public function create(): View

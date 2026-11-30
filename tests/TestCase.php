@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
@@ -13,14 +13,14 @@ abstract class TestCase extends BaseTestCase
         return User::factory()->create($attributes + ['role' => User::ROLE_ADMIN]);
     }
 
-    protected function trainee(array $attributes = []): User
+    protected function metask(array $attributes = []): User
     {
-        return User::factory()->create($attributes + ['role' => User::ROLE_TRAINEE]);
+        return User::factory()->create($attributes + ['role' => User::ROLE_METASK]);
     }
 
-    protected function task(array $attributes = []): TraineeTask
+    protected function task(array $attributes = []): MeTask
     {
-        return TraineeTask::factory()->create($attributes);
+        return MeTask::factory()->create($attributes);
     }
 
     protected function authAsAdmin(): self
@@ -30,9 +30,9 @@ abstract class TestCase extends BaseTestCase
         return $this;
     }
 
-    protected function authAsTrainee(?User $trainee = null): self
+    protected function authAsMeTask(?User $metask = null): self
     {
-        $this->actingAs($trainee ?? $this->trainee(), 'web');
+        $this->actingAs($metask ?? $this->metask(), 'web');
 
         return $this;
     }

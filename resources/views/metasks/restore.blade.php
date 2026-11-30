@@ -6,14 +6,14 @@
 
 @section('content')
 <div class="space-y-3">
-    <x-button variant="secondary" :href="route('admin.tasks.trash')">
+    <x-button variant="secondary" :href="route('admin.metasks.trash')">
         <x-icon name="arrow-right" class="size-4 rotate-180" />
         Kembali ke Sampah
     </x-button>
 
     <form
         method="POST"
-        action="{{ route('admin.tasks.restore', ['task' => $task->id]) }}"
+        action="{{ route('admin.metasks.restore', ['task' => $task->id]) }}"
         class="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-line bg-surface shadow-xs"
     >
         @csrf
@@ -34,8 +34,8 @@
         <div class="space-y-5 px-6 py-5">
             <div class="grid gap-4 rounded-lg border border-line bg-surface-sunken px-4 py-3 sm:grid-cols-3">
                 <div>
-                    <p class="text-[11px] font-medium uppercase tracking-wide text-ink-faint">Trainee</p>
-                    <p class="mt-0.5 truncate text-[13px] text-ink-soft">{{ $task->trainee?->name ?? '—' }}</p>
+                    <p class="text-[11px] font-medium uppercase tracking-wide text-ink-faint">MeTask</p>
+                    <p class="mt-0.5 truncate text-[13px] text-ink-soft">{{ $task->metask?->name ?? '—' }}</p>
                 </div>
                 <div>
                     <p class="text-[11px] font-medium uppercase tracking-wide text-ink-faint">Deadline lama</p>
@@ -56,7 +56,7 @@
             {{--
                 Tanggal WAJIB diganti. Nilai lama sudah lewat, dan memulihkan
                 tanpa tanggal baru akan membuat task langsung terlambat lagi.
-                Server memvalidasi ulang (RestoreTaskRequest) - nilai awal di
+                Server memvalidasi ulang (RestoreMeTaskRequest) - nilai awal di
                 sini hanya permeateks, bukan aturan.
             --}}
             <div class="rounded-lg border border-line bg-surface-sunken px-4 py-3">
@@ -110,7 +110,7 @@
         </div>
 
         <div class="flex justify-end gap-2.5 border-t border-line bg-surface-sunken px-6 py-4">
-            <x-button variant="secondary" :href="route('admin.tasks.trash')">Batal</x-button>
+            <x-button variant="secondary" :href="route('admin.metasks.trash')">Batal</x-button>
             <x-button type="submit">
                 <x-icon name="arrow-right" class="size-4 rotate-180" />
                 Pulihkan Tugas

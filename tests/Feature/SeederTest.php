@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use App\Models\User;
 use Database\Seeders\AdminSeeder;
 use Database\Seeders\DatabaseSeeder;
-use Database\Seeders\TraineeSeeder;
+use Database\Seeders\MeTaskSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -21,8 +21,8 @@ class SeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(1, User::where('role', User::ROLE_ADMIN)->count());
-        $this->assertGreaterThan(0, User::where('role', User::ROLE_TRAINEE)->count());
-        $this->assertGreaterThan(0, TraineeTask::count());
+        $this->assertGreaterThan(0, User::where('role', User::ROLE_METASK)->count());
+        $this->assertGreaterThan(0, MeTask::count());
     }
 
     public function test_admin_is_created_inside_users_table_with_admin_role(): void
@@ -57,17 +57,17 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::where('role', User::ROLE_ADMIN)->count());
     }
 
-    public function test_trainee_seeder_is_idempotent(): void
+    public function test_metask_seeder_is_idempotent(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $traineesAfterFirst = User::count();
-        $tasksAfterFirst = TraineeTask::count();
+        $metasksAfterFirst = User::count();
+        $tasksAfterFirst = MeTask::count();
 
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame($traineesAfterFirst, User::count());
-        $this->assertSame($tasksAfterFirst, TraineeTask::count());
+        $this->assertSame($metasksAfterFirst, User::count());
+        $this->assertSame($tasksAfterFirst, MeTask::count());
     }
 
     public function test_seeded_admin_can_login_through_the_shared_gateway(): void
@@ -82,27 +82,27 @@ class SeederTest extends TestCase
         $this->assertAuthenticated('web');
     }
 
-    public function test_seeded_trainee_can_login(): void
+    public function test_seeded_metask_can_login(): void
     {
-        $this->seed(TraineeSeeder::class);
+        $this->seed(MeTaskSeeder::class);
 
         $this->post(route('login.store'), [
-            'email' => 'andi@example.com',
+            'email' => 'andi@medata.test',
             'password' => 'password',
         ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticated('web');
     }
 
-    public function test_seeded_tasks_are_owned_by_trainees(): void
+    public function test_seeded_tasks_are_owned_by_metasks(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $admin = User::where('role', User::ROLE_ADMIN)->firstOrFail();
 
         // Admin tidak boleh memiliki task.
-        $this->assertSame(0, TraineeTask::where('trainee_id', $admin->id)->count());
-        $this->assertGreaterThan(0, TraineeTask::whereIn('status', [
+        $this->assertSame(0, MeTask::where('metask_id', $admin->id)->count());
+        $this->assertGreaterThan(0, MeTask::whereIn('status', [
             TaskStatus::Progress->value,
             TaskStatus::Done->value,
         ])->count());

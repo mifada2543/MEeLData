@@ -32,7 +32,7 @@
                 type="button"
                 @click="shown = false"
                 class="-m-1 shrink-0 rounded-md p-1 text-ink-faint transition-colors hover:bg-surface-hover hover:text-ink"
-                aria-label="Dismiss notification"
+                aria-label="Tutup notifikasi"
             >
                 <x-icon name="x" class="size-4" />
             </button>
@@ -58,7 +58,7 @@
                 type="button"
                 @click="shown = false"
                 class="-m-1 shrink-0 rounded-md p-1 text-ink-faint transition-colors hover:bg-surface-hover hover:text-ink"
-                aria-label="Dismiss notification"
+                aria-label="Tutup notifikasi"
             >
                 <x-icon name="x" class="size-4" />
             </button>

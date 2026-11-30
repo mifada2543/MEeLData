@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\TraineeTask;
+use App\Models\MeTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -14,10 +14,10 @@ use Tests\TestCase;
  *
  * Yang diuji:
  * - jendela penandaan 120 detik menentukan kapan `late`;
- * - endpoint `tasks/live` mengembalikan acuan waktu server dan hanya
+ * - endpoint `metasks/live` mengembalikan acuan waktu server dan hanya
  *   progress yang lewat deadline;
  * - banner "scheduler tidak aktif" tidak menyala untuk kondisi normal;
- * - trainee tidak pernah menerima task orang lain (anti-IDOR di payload).
+ * - metask tidak pernah menerima task orang lain (anti-IDOR di payload).
  */
 class LiveCounterTest extends TestCase
 {
@@ -34,14 +34,14 @@ class LiveCounterTest extends TestCase
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subSeconds(60), // 1 menit lewat
         ]);
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Progress->value,
         ]);
@@ -51,14 +51,14 @@ class LiveCounterTest extends TestCase
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subSeconds(121), // lewat jendela 120 detik
         ]);
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
@@ -66,17 +66,17 @@ class LiveCounterTest extends TestCase
 
     public function test_mark_window_of_zero_restores_prd_behaviour(): void
     {
-        Config::set('meeldata.late_mark_after_seconds', 0);
+        Config::set('medata.late_mark_after_seconds', 0);
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subSecond(), // lewat 1 detik saja
         ]);
 
         $this->artisan('tasks:mark-late')->assertSuccessful();
 
-        $this->assertDatabaseHas('trainee_tasks', [
+        $this->assertDatabaseHas('metasks', [
             'id' => $task->id,
             'status' => TaskStatus::Late->value,
         ]);
@@ -84,7 +84,7 @@ class LiveCounterTest extends TestCase
 
     public function test_live_endpoint_requires_authentication(): void
     {
-        $this->get(route('admin.tasks.live'))
+        $this->get(route('admin.metasks.live'))
             ->assertRedirect(route('login'));
     }
 
@@ -92,12 +92,12 @@ class LiveCounterTest extends TestCase
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $overdue = TraineeTask::factory()->create([
+        $overdue = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subMinutes(5),
         ]);
 
-        $response = $this->authAsAdmin()->getJson(route('admin.tasks.live'));
+        $response = $this->authAsAdmin()->getJson(route('admin.metasks.live'));
 
         $response->assertOk()
             ->assertJsonPath('mark_after_seconds', 120)
@@ -117,25 +117,25 @@ class LiveCounterTest extends TestCase
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $late = TraineeTask::factory()->create([
+        $late = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDays(3),
         ]);
-        $done = TraineeTask::factory()->create([
+        $done = MeTask::factory()->create([
             'status' => TaskStatus::Done,
             'deadline' => now()->subDays(3),
         ]);
-        $canceled = TraineeTask::factory()->create([
+        $canceled = MeTask::factory()->create([
             'status' => TaskStatus::Canceled,
             'deadline' => now()->subDays(3),
         ]);
-        $future = TraineeTask::factory()->create([
+        $future = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->addDays(2),
         ]);
 
         $ids = array_column(
-            $this->authAsAdmin()->getJson(route('admin.tasks.live'))->json('overdue'),
+            $this->authAsAdmin()->getJson(route('admin.metasks.live'))->json('overdue'),
             'id'
         );
 
@@ -146,25 +146,25 @@ class LiveCounterTest extends TestCase
         $this->assertSame([], $ids);
     }
 
-    public function test_live_endpoint_does_not_leak_other_trainee_tasks(): void
+    public function test_live_endpoint_does_not_leak_other_metasks(): void
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $other = $this->trainee();
-        $foreign = TraineeTask::factory()->create([
-            'trainee_id' => $other->id,
+        $other = $this->metask();
+        $foreign = MeTask::factory()->create([
+            'metask_id' => $other->id,
             'status' => TaskStatus::Progress,
             'deadline' => now()->subMinutes(5),
         ]);
 
-        $trainee = $this->trainee();
-        $own = TraineeTask::factory()->create([
-            'trainee_id' => $trainee->id,
+        $metask = $this->metask();
+        $own = MeTask::factory()->create([
+            'metask_id' => $metask->id,
             'status' => TaskStatus::Progress,
             'deadline' => now()->subMinutes(5),
         ]);
 
-        $response = $this->actingAs($trainee, 'web')->getJson(route('tasks.live'));
+        $response = $this->actingAs($metask, 'web')->getJson(route('metasks.live'));
 
         $response->assertOk();
 
@@ -177,7 +177,7 @@ class LiveCounterTest extends TestCase
 
     public function test_live_endpoint_is_not_cacheable(): void
     {
-        $response = $this->authAsAdmin()->getJson(route('admin.tasks.live'));
+        $response = $this->authAsAdmin()->getJson(route('admin.metasks.live'));
 
         $response->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private');
@@ -188,19 +188,19 @@ class LiveCounterTest extends TestCase
         Carbon::setTestNow('2026-10-10 09:00:00');
 
         // Masih di dalam jendela 120 detik: kondisi NORMAL.
-        TraineeTask::factory()->create([
+        MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subSeconds(30),
         ]);
 
-        $this->authAsAdmin()->getJson(route('admin.tasks.live'))
+        $this->authAsAdmin()->getJson(route('admin.metasks.live'))
             ->assertOk()
             ->assertJsonPath('scheduler_down_count', 0);
 
         // Sekarang lewat jendela: benar-benar indikasi scheduler mati.
         Carbon::setTestNow('2026-10-10 09:10:00');
 
-        $this->authAsAdmin()->getJson(route('admin.tasks.live'))
+        $this->authAsAdmin()->getJson(route('admin.metasks.live'))
             ->assertOk()
             ->assertJsonPath('scheduler_down_count', 1);
     }
@@ -209,12 +209,12 @@ class LiveCounterTest extends TestCase
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        TraineeTask::factory()->create([
+        MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subMinutes(1),
         ]);
 
-        $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()
             // Counter + polling harus terpasang; teks counter sendiri
             // dihitung Alpine dari waktu server.
             ->assertSee('deadlineTicker', false)
@@ -226,19 +226,19 @@ class LiveCounterTest extends TestCase
         Carbon::setTestNow('2026-10-10 09:00:00');
 
         // Deadline 30 detik lalu, jendela 120 detik => tersisa 90 detik.
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subSeconds(30),
         ]);
 
-        $view = $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk();
+        $view = $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk();
 
         // Berisi titik dua => format mm:ss, bukan "1 menit 12 detik".
         $view->assertSee('deadlineTicker', false);
 
         // `mark_after_seconds` yang dikirim ke client adalah sumber angka
         // hitung mundur.
-        $this->authAsAdmin()->getJson(route('admin.tasks.live'))
+        $this->authAsAdmin()->getJson(route('admin.metasks.live'))
             ->assertOk()
             ->assertJsonPath('mark_after_seconds', 120);
 
@@ -257,7 +257,7 @@ class LiveCounterTest extends TestCase
 
         // Deadline 5 menit lalu: sudah jauh melewati jendela 120 detik,
         // jadi hitung mundur sudah habis dan hanya tersisa durasi lewat.
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subMinutes(5),
         ]);
@@ -279,7 +279,7 @@ class LiveCounterTest extends TestCase
             'deadline' => now()->addMinutes(45),
         ]);
 
-        $this->authAsAdmin()->get(route('admin.tasks.index'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.index'))->assertOk()
             ->assertSee('deadlineTicker', false);
 
         $this->assertTrue($task->hasCountdown());
@@ -303,34 +303,34 @@ class LiveCounterTest extends TestCase
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Progress,
             'deadline' => now()->subSeconds(30),
         ]);
 
-        $this->assertTrue(TraineeTask::query()->awaitingScheduler()->whereKey($task->id)->exists());
-        $this->assertFalse(TraineeTask::query()->overdueProgress()->whereKey($task->id)->exists());
+        $this->assertTrue(MeTask::query()->awaitingScheduler()->whereKey($task->id)->exists());
+        $this->assertFalse(MeTask::query()->overdueProgress()->whereKey($task->id)->exists());
     }
 
     public function test_trash_page_shows_elapsed_counter_for_late_tasks(): void
     {
         Carbon::setTestNow('2026-10-10 09:00:00');
 
-        $task = TraineeTask::factory()->create([
+        $task = MeTask::factory()->create([
             'status' => TaskStatus::Late,
             'deadline' => now()->subDays(2)->subHours(3),
         ]);
         $task->delete();
 
-        $this->authAsAdmin()->get(route('admin.tasks.trash'))->assertOk()
+        $this->authAsAdmin()->get(route('admin.metasks.trash'))->assertOk()
             ->assertSee('terlambat', false)
             ->assertSee('deadlineTicker', false);
 
         // Task yang dihapus manual (bukan late) tidak boleh punya counter.
-        $manual = TraineeTask::factory()->create(['status' => TaskStatus::Done]);
+        $manual = MeTask::factory()->create(['status' => TaskStatus::Done]);
         $manual->delete();
 
-        $this->authAsAdmin()->get(route('admin.tasks.trash'))
+        $this->authAsAdmin()->get(route('admin.metasks.trash'))
             ->assertOk()
             ->assertSee('deadlineTicker', false);
     }

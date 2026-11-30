@@ -1,7 +1,7 @@
 @php
     // Individual soft delete (admin only) dengan confirmation dialog.
     //
-    // `busy` berada di scope Alpine halaman (tasks/index) agar konsisten
+    // `busy` berada di scope Alpine halaman (metasks/index) agar konsisten
     // dengan bulk delete. `deleteOpen` dideklarasikan di sini (satu scope
     // per baris tabel) supaya setiap dialog independen.
     //
@@ -42,7 +42,7 @@
             <form
                 id="{{ $formId }}"
                 method="POST"
-                action="{{ route('admin.tasks.destroy', ['task' => $task->id]) }}"
+                action="{{ route('admin.metasks.destroy', ['task' => $task->id]) }}"
                 @submit="busy = true"
             >
                 @csrf

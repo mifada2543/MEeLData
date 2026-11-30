@@ -12,9 +12,9 @@ use Illuminate\Foundation\Http\FormRequest;
  * - `ids[]` kosong  → export seluruh hasil filter `status` yang aktif
  *
  * `ids` tetap diinterseksi dengan scope `visibleTo()` di controller,
- * sehingga trainee tidak dapat mengekspor task trainee lain.
+ * sehingga metask tidak dapat mengekspor task metask lain.
  */
-class ExportTasksRequest extends FormRequest
+class ExportMeTasksRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -15,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Satu guard (`web`) untuk admin maupun trainee, sehingga redirect
+        // Satu guard (`web`) untuk admin maupun metask, sehingga redirect
         // cukup memakai konfigurasi Laravel standar. Tujuan setelah login
         // mengikuti role akun.
         $middleware->redirectGuestsTo(fn () => route('login'));
@@ -29,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         /*
          * `post_max_size` terlampaui -> middleware ValidatePostSize melempar
          * PostTooLargeException (413) sebelum request sampai ke controller,
-         * jadi ImportTasksRequest tidak pernah ikut jalan untuk kasus ini.
+         * jadi ImportMeTasksRequest tidak pernah ikut jalan untuk kasus ini.
          *
          * Tanpa penanganan di sini, impor berkas besar berakhir di halaman
          * error "Post Too Large" yang tidak menjelaskan apa pun. Balikkan
@@ -37,7 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
          * sebenarnya.
          */
         $exceptions->render(function (PostTooLargeException $e, Request $request) {
-            if (! $request->is('admin/tasks/import')) {
+            if (! $request->is('admin/metasks/import')) {
                 return null;
             }
 

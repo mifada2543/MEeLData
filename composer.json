@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "medata/app",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Aplikasi pengelola tugas terpusat berbasis PHP dengan framework Laravel.",
+    "keywords": ["laravel", "medata", "metask"],
     "license": "MIT",
     "require": {
         "php": "^8.2",
